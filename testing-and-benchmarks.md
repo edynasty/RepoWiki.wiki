@@ -2,12 +2,6 @@
 
 > The layered test plan (per-package unit/contract tests, tests/e2e binary contracts, tests/bench engine benchmarks) plus the offline measurement suites in benchmarks/ (agent A/B, retrieval, anchoring, sqlite) and how to run and interpret them; real-model results live in docs/EVALUATION.md. Read before adding tests, changing the e2e harness, or citing performance numbers.
 
-**Kind:** `testing` · **Entry ID:** `testing-and-benchmarks` · **Tags:** `testing` `benchmarks` `e2e` `fuzz` `retrieval` `agent-ab` `evaluation`
-
----
-
-> Freshness when exported: **fresh**. The source files are the authority.
-
 ## Layout
 
 The plan is documented in `docs/TEST_STRATEGY.md`: tests only assert observable
@@ -38,18 +32,18 @@ Layers:
 
 `tests/e2e` drives the real `rwiki` binary as separate processes with real git
 repositories and an isolated RepoWiki home; `TestMain` builds the binary once
-(`tests/e2e/e2e_test.go:23-44`), and the test binary itself doubles as a fake
+([`tests/e2e/e2e_test.go:23-44`](https://github.com/edynasty/RepoWiki/blob/main/tests/e2e/e2e_test.go#L23-L44)), and the test binary itself doubles as a fake
 agent executor: `fakeAgent` answers a task prompt with an entry citing lines
 1–3 of the first "Read first" file, with `slow:<id>` and
-`unsafe-diagnostic` modes (`tests/e2e/e2e_test.go:51-74`). Isolation is done
+`unsafe-diagnostic` modes ([`tests/e2e/e2e_test.go:51-74`](https://github.com/edynasty/RepoWiki/blob/main/tests/e2e/e2e_test.go#L51-L74)). Isolation is done
 by rewriting the environment — `RWIKI_HOME`, `HOME`/`XDG_CONFIG_HOME`,
 `GIT_CONFIG_GLOBAL=dev/null`, and blanked `RWIKI_LLM_*` vars
-(`tests/e2e/e2e_test.go:84-101`).
+([`tests/e2e/e2e_test.go:84-101`](https://github.com/edynasty/RepoWiki/blob/main/tests/e2e/e2e_test.go#L84-L101)).
 
 Contracts covered: quick-start lifecycle (init → plan → generate →
 overview/search/read/sources/verify → status, asserting JSON shapes and
 published counts in `TestQuickStartLifecycle`,
-`tests/e2e/e2e_test.go:297-343`), the error contract (JSON errors, exit
+[`tests/e2e/e2e_test.go:297-343`](https://github.com/edynasty/RepoWiki/blob/main/tests/e2e/e2e_test.go#L297-L343)), the error contract (JSON errors, exit
 codes, root discovery), plain non-git directories, git lifecycle (branch
 switches, amend/rebase via `post-rewrite`, renames, linked worktrees),
 hooks path policy, interrupted-generate resume, concurrent readers seeing
@@ -72,21 +66,21 @@ flowchart TD
 - **Engine micro-benchmarks** (`tests/bench/bench_test.go`): build a synthetic
   project — plain directories with 60-line Go files in 50 packages, entries
   of ~3.2 KB citing three files — at 1,000 files/100 entries and 5,000
-  files/1,000 entries (`tests/bench/bench_test.go:31-95`), then measure
+  files/1,000 entries ([`tests/bench/bench_test.go:31-95`](https://github.com/edynasty/RepoWiki/blob/main/tests/bench/bench_test.go#L31-L95)), then measure
   `LoadIndex`, `Search`, `ColdSearch`, `Status`, `Plan`, `KnowledgeSize`, and
-  `BenchmarkIgnoreWalk` (`tests/bench/bench_test.go:105-153`). Run with
+  `BenchmarkIgnoreWalk` ([`tests/bench/bench_test.go:105-153`](https://github.com/edynasty/RepoWiki/blob/main/tests/bench/bench_test.go#L105-L153)). Run with
   `go test -run '^$' -bench . -benchmem -benchtime 3x ./tests/bench/`.
 - **Agent A/B** (`benchmarks/agent-ab/`): per task, whether a coding agent
   does better with RepoWiki knowledge. Two conditions differ only in setup:
   A removes `.rwiki/` before the fixture's initial commit, shadows `rwiki`
   off `PATH`, installs no skill; B keeps `.rwiki/`, puts the CLI on `PATH`
   and installs the skill. Prompts are byte-identical and never mention
-  RepoWiki — discovery is part of B (`benchmarks/agent-ab/README.md:1-30`).
+  RepoWiki — discovery is part of B ([`benchmarks/agent-ab/README.md:1-30`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/agent-ab/README.md#L1-L30)).
   Isolation replaces `HOME`, `RWIKI_HOME`, `PATH` etc. per run; 10 YAML task
   files under `benchmarks/agent-ab/tasks/` grade deterministically
   (regex mentions, forbidden mentions, cited files, clean work tree for
   questions, check command for changes)
-  (`benchmarks/agent-ab/README.md:94-139`). The harness itself is tested
+  ([`benchmarks/agent-ab/README.md:94-139`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/agent-ab/README.md#L94-L139)). The harness itself is tested
   offline: `go test -race ./benchmarks/agent-ab/...` drives the pipeline
   with stand-in agents; a real run refuses to start without `--yes-spend`
   plus a `--max-runs` that covers the matrix, so it spends model quota only
@@ -96,7 +90,7 @@ flowchart TD
   base, comparing `rwiki search` (BM25F) against embedding models and hybrids
   via `eval.py`; results in `results.json`, interpretation in
   `docs/BENCHMARKS.md` §4.
-- **Anchoring / staleness** (`benchmarks/anchoring/main.go:1-63`): replays a
+- **Anchoring / staleness** ([`benchmarks/anchoring/main.go:1-63`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/anchoring/main.go#L1-L63)): replays a
   real repository's git history — reads only — sampling line-range citations
   at a base commit and checking them against later commits that modified the
   file, comparing three policies (`file` hash, `lines` exact, `anchor`
@@ -107,7 +101,7 @@ flowchart TD
 - **SQLite comparison** (`benchmarks/sqlite/`): a driver experiment that is
   reference point, not a product benchmark — three standalone Go modules
   (mattn, modernc, ncruces) each create 5,000 FTS5 documents and run 200
-  two-term BM25 queries (`benchmarks/sqlite/README.md:1-15`). It backs the
+  two-term BM25 queries ([`benchmarks/sqlite/README.md:1-15`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/sqlite/README.md#L1-L15)). It backs the
   decision to keep knowledge as plain files with a per-process in-memory
   BM25F index (docs/adr/0002, 0003).
 
@@ -153,27 +147,3 @@ mean the agent edited the tree), and remember results under
 ## Related Pages
 
 - [System Architecture & Design Decisions](architecture)
-
-<details>
-<summary>Cited Source Files (18)</summary>
-
-- [`docs/TEST_STRATEGY.md`](https://github.com/edynasty/RepoWiki/blob/main/docs/TEST_STRATEGY.md)
-- [`docs/BENCHMARKS.md`](https://github.com/edynasty/RepoWiki/blob/main/docs/BENCHMARKS.md)
-- [`docs/EVALUATION.md`](https://github.com/edynasty/RepoWiki/blob/main/docs/EVALUATION.md)
-- [`tests/e2e/e2e_test.go:23-44`](https://github.com/edynasty/RepoWiki/blob/main/tests/e2e/e2e_test.go#L23-L44)
-- [`internal/store/store_boundary_test.go`](https://github.com/edynasty/RepoWiki/blob/main/internal/store/store_boundary_test.go)
-- [`internal/fsx/ignore_test.go`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/ignore_test.go)
-- [`internal/llm/client_test.go`](https://github.com/edynasty/RepoWiki/blob/main/internal/llm/client_test.go)
-- [`internal/store/multiproc_test.go`](https://github.com/edynasty/RepoWiki/blob/main/internal/store/multiproc_test.go)
-- [`internal/store/store_test.go`](https://github.com/edynasty/RepoWiki/blob/main/internal/store/store_test.go)
-- [`tests/e2e/e2e_test.go:51-74`](https://github.com/edynasty/RepoWiki/blob/main/tests/e2e/e2e_test.go#L51-L74)
-- [`tests/e2e/e2e_test.go:84-101`](https://github.com/edynasty/RepoWiki/blob/main/tests/e2e/e2e_test.go#L84-L101)
-- [`tests/e2e/e2e_test.go:297-343`](https://github.com/edynasty/RepoWiki/blob/main/tests/e2e/e2e_test.go#L297-L343)
-- [`tests/bench/bench_test.go:31-95`](https://github.com/edynasty/RepoWiki/blob/main/tests/bench/bench_test.go#L31-L95)
-- [`tests/bench/bench_test.go:105-153`](https://github.com/edynasty/RepoWiki/blob/main/tests/bench/bench_test.go#L105-L153)
-- [`benchmarks/agent-ab/README.md:1-30`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/agent-ab/README.md#L1-L30)
-- [`benchmarks/agent-ab/README.md:94-139`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/agent-ab/README.md#L94-L139)
-- [`benchmarks/anchoring/main.go:1-63`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/anchoring/main.go#L1-L63)
-- [`benchmarks/sqlite/README.md:1-15`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/sqlite/README.md#L1-L15)
-
-</details>

@@ -1,73 +1,108 @@
-# RepoWiki Knowledge Base
+# RepoWiki Overview & Quick Start
 
-> Self-generated, evidence-linked architecture and module documentation for [edynasty/RepoWiki](https://github.com/edynasty/RepoWiki), built with `rwiki` and kept in sync with the source tree.
+> RepoWiki is a local-first, agent-native repository knowledge engine: one static Go binary (rwiki, module github.com/edynasty/RepoWiki) that stores typed, evidence-linked Markdown knowledge entries in .rwiki/knowledge/, serves them to coding agents via a CLI and one Agent Skill with progressive loading and content-hash freshness. Read this first to install it, run the quick start, and understand the repository layout.
 
-**Status:** 39 fresh · 1 stale · 0 unknown · **Pages:** 40
+## What RepoWiki is
 
-Browse this wiki directly on GitHub, inside your coding agent via `rwiki`, or inside Paseo with [paseo-plugin-repowiki](https://github.com/edynasty/paseo-plugin-repowiki).
+RepoWiki solves a specific agent problem: coding agents start every session from zero, re-read the same files, and cannot share or reuse what an earlier session or a different agent (Codex, Claude Code, OMP, Cursor, CI) learned ([`docs/PRODUCT_VISION.md:8-28`](https://github.com/edynasty/RepoWiki/blob/main/docs/PRODUCT_VISION.md#L8-L28)). Its answer is a small local tool that keeps **typed, evidence-linked knowledge next to the code** and serves it in small, verified pieces.
 
-## Catalog
+Implementation-wise it is a single static Go binary `rwiki` with no runtime dependencies: no database server, no vector store, no daemon, no MCP server ([`README.md:15-31`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L15-L31)). The module is `github.com/edynasty/RepoWiki`, Go 1.25.0, with only three external requirements: `go.yaml.in/yaml/v3`, `golang.org/x/sys`, and `github.com/bmatcuk/doublestar/v4` (pure-Go glob matching for the ignore engine; [`go.mod:1-10`](https://github.com/edynasty/RepoWiki/blob/main/go.mod#L1-L10)). No telemetry or network access except to a model endpoint or agent CLI the user explicitly configures ([`README.md:190-219`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L190-L219)). Apache-2.0 licensed; first public release v0.1.0 ([`CHANGELOG.md:28-46`](https://github.com/edynasty/RepoWiki/blob/main/CHANGELOG.md#L28-L46)).
 
-### [RepoWiki Overview & Quick Start](overview)
-RepoWiki is a local-first, agent-native repository knowledge engine: one static Go binary (rwiki, module github.com/edynasty/RepoWiki) that stores typed, evidence-linked Markdown knowledge entries in .rwiki/knowledge/, serves them to coding agents via a CLI and one Agent Skill with progressive loading and content-hash freshness. Read this first to install it, run the quick start, and understand the repository layout.
+## The core loop
 
-### [System Architecture & Design Decisions](architecture)
-How RepoWiki's subsystems cooperate: Markdown+YAML entry files as the store (ADR-0002), an in-memory BM25F index per invocation (ADR-0003), content-hash freshness (ADR-0004), atomic publication, pluggable executors (ADR-0005, 0009), record-only hooks (ADR-0006), pure-Go minimal dependencies (ADR-0007), and the Universal Ignore Policy Engine (ADR-0010). Read this before changing any subsystem boundary, the entry contract, or the cache/security model.
+Three mechanisms make the knowledge reusable and trustworthy:
 
-### [CLI Reference & Command Surface](cli-commands)
-The full `rwiki` command surface: command table, flag syntax, exit codes, JSON shapes, and which internal package each command dispatches into. Read it before changing any command's flags, output, or error handling — docs/CLI.md is the normative contract this surface implements.
+- **Typed, evidence-linked entries.** Knowledge lives as Markdown files with a YAML header under `.rwiki/knowledge/<id>.md`. Kinds: `overview`, `architecture`, `module`, `interface`, `workflow`, `invariant`, `decision`, `testing`, `troubleshooting`, `lesson`; each entry declares a **basis** (`source`, `documented`, `confirmed`, `inferred`) and citations of the files it rests on ([`README.md:33-47`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L33-L47), `docs/KNOWLEDGE_MODEL.md`).
+- **Freshness via content hashes.** Every cited file/line block is hashed at publication; each query compares hashes against the working tree (uncommitted edits included) and reports the entry `fresh`, `stale`, or `unknown` — with no hook, daemon, or index needing to be current. Moved citation blocks are relocated, not flagged stale ([`README.md:42-47`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L42-L47), [`CHANGELOG.md:37-43`](https://github.com/edynasty/RepoWiki/blob/main/CHANGELOG.md#L37-L43)).
+- **Progressive loading.** Agents load in budgeted steps: `overview` (L1 catalog) → `search` (ranked, with `--path`) → `read <id>#<section>` (L3) → `sources <id>` (L4 cited evidence), using an in-memory BM25F index built per process — no embeddings, SQLite, or background service ([`README.md:48-51`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L48-L51), [`CHANGELOG.md:44-46`](https://github.com/edynasty/RepoWiki/blob/main/CHANGELOG.md#L44-L46)).
 
-- **[Core Knowledge & Status Commands](cli-core-commands)** — The day-to-day rwiki commands agents and people use to read and maintain knowledge: init, status, overview, search, read, sources, explain-path, update, submit, verify. Read thi...
-- **[Generation & Plan Command Flows](cli-generation-commands)** — Walks through rwiki generate / update / plan: how runFlags feed executor resolution (model vs agent profiles), token/request budgets via internal/llm, the JSONL progress stream,...
-- **[Run History & Observation Commands](cli-runs-observation)** — The read-only `rwiki runs` (list/show/watch), `rwiki logs`, and `rwiki progress` commands that inspect persisted generation runs. Read this before changing output shapes, flags,...
-- **[Hooks, Workspace, Skills & Doctor Commands](cli-hooks-workspace-diagnose)** — Command reference for rwiki hooks (install/uninstall/status plus the hook event runner and detached auto-updater), rwiki workspace (init/add/remove/ status/search), rwiki skills...
-- **[CLI Contracts: Flags, Output & Exit Codes](cli-contracts)** — The cross-cutting contract every CLI command chapter points back to: the exit-code table 0-7 defined in cli.go and pinned by docs/CLI.md, global flags (--json, -C) and the share...
+Generation is decoupled from the engine: a deterministic planner (`internal/plan`) discovers modules and emits tasks for missing/stale knowledge, then an executor produces entries and `rwiki submit` publishes them atomically. All three executor modes share the same contract: an interactive Skill (zero model config), Agent CLI profiles (`codex`, `omp`, `claude`, custom), or Direct API profiles (`openai-chat` / `openai-responses`, vendor-decoupled; [`README.md:52-60`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L52-L60), [`IMPLEMENTATION_PLAN.md:39-51`](https://github.com/edynasty/RepoWiki/blob/main/IMPLEMENTATION_PLAN.md#L39-L51)).
 
-### [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
-The engine is RepoWiki's single gateway: it loads entries, evaluates their freshness against the working tree, ranks them with an in-memory BM25F index under token budgets, and publishes submissions only after validation and evidence stamping. Read it before changing entry schema, retrieval output, staleness semantics, or the update plan.
+```mermaid
+flowchart LR
+  agent["Coding agent (any vendor)"] -->|skill: rwiki plan / submit| cli["rwiki CLI"]
+  hooks["git hooks (lazy journal)"] -->|record changes only| cli
+  cli --> engine["knowledge engine: plan, validate, stamp evidence, BM25F search, freshness, atomic publish"]
+  engine <--> kb[".rwiki/knowledge/*.md (Markdown + YAML, committed with code)"]
+```
 
-- **[Entry Schema, Sections & Validation](entry-model-validation)** — The knowledge-entry contract: a Markdown file with a YAML header (SchemaVersion 1), closed Kinds and Basis values, Source exactly-one semantics, the byte-identical Render/Parse...
-- **[Search Index & Progressive-Loading Retrieval](search-and-retrieval)** — How RepoWiki finds and reads back knowledge entries: the in-memory BM25F index in internal/index (tokenizing, per-field weights, section-level matching) and the progressive retr...
-- **[Evidence Stamping & Freshness Detection](freshness-and-evidence)** — Pins each knowledge entry's evidence to the working tree via content hashes and block anchors; re-cite it before changing how entries are stamped, checked for staleness, or edit...
-- **[Publish Path: Validation, Stamping & Atomic Submit](publishing-and-verification)** — End-to-end lifecycle of a knowledge submission: SubmitOptions gates, Checker.Stamp evidence stamping, structural validation, atomic store.Publish, and post-publish engine Reset;...
-- **[Incremental Update Planning & Module Discovery](update-planning)** — How RepoWiki decides, deterministically and without a model, which knowledge entries are missing, stale or drifted and what to read first for each task. Read before changing mod...
+## Install
 
-### [File Storage, Ignore Policies & Filesystem Safety](storage-and-safety)
-The persistence and safety substrate: a crash-safe, multi-process-locked knowledge store (.rwiki/knowledge + .rwiki/.txn), the layered universal ignore-policy engine with non-overridable security hard limits, symlink-confined *os.Root access, git plumbing for excludes and file lists, atomic file writes with platform variants, and secret redaction. Read before touching publication, ignore behavior, or any code that opens repo paths.
+From source (Go 1.25+, no C toolchain): `git clone https://github.com/edynasty/RepoWiki && cd RepoWiki && go install ./cmd/rwiki`; or a tagged release without cloning: `go install github.com/edynasty/RepoWiki/cmd/rwiki@v0.1.0`. Prebuilt amd64/arm64 binaries for Linux, macOS, Windows exist on GitHub Releases. Then install the skill once per machine and sanity-check: `rwiki skills install` (writes to `~/.agents/skills`, `~/.claude/skills`, …) and `rwiki doctor` ([`README.md:77-99`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L77-L99)).
 
-- **[File-Backed Store and Multi-Process Locking](file-store-and-locking)** — On-disk layout and serialization of .rwiki knowledge entries, the atomic publication transaction (.txn + manifest.json + rename-in), crash recovery, and the kernel-backed multi-...
-- **[Universal Ignore-Policy Engine](ignore-policy-engine)** — Layered gitignore/ripgrep-style ignore engine in internal/fsx: merges .gitignore (root + nested + monorepo ancestors), git global/local excludes, .ignore/ .rgignore/.repowikiign...
-- **[Git Plumbing for Excludes and Diffs](git-excludes-and-diffs)** — gitx shells out to the user's git (locks disabled, literal pathspecs) to find the work tree, read exclude config (core.excludesFile, ls-files --exclude-standard), and produce na...
-- **[Crash-Safe Atomic Writes](atomic-file-writes)** — internal/atomicfs writes files as write-temp-then-rename so a crash leaves either the old or the new content, never a partial file. Read it before adding a new write site, befor...
-- **[Export Pipeline and Secret Redaction](export-and-secret-redaction)** — End-to-end flow of `export`: confined target root, entry acceptance via Verify, markdown/json serialization, atomic file writes, marker-based pruning, and how `internal/secrets`...
+## Repository layout
 
-### [Generation Pipeline, LLM Executors & Observability](generation-and-llm)
-How knowledge entries are (re)generated: task planning and progressive catalog, the embedded tool-calling agent loop with context epochs, the unified executor profiles (interactive skill, agent CLI, direct API), and runtime observability (event bus, progress, pricing, redaction). Read it before changing generation, executor selection, prompt caching, or runtime metering.
+- `cmd/rwiki/` — the CLI entry point; commands live in `internal/cli` ([`README.md:77-99`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L77-L99), [`CHANGELOG.md:51-52`](https://github.com/edynasty/RepoWiki/blob/main/CHANGELOG.md#L51-L52)).
+- `internal/` — all engine modules: `knowledge` (entry parse/validate/render), `evidence` (hash stamping, freshness), `store`/`atomicfs`/`flock` (atomic multi-entry publication, crash recovery, locking), `plan` (deterministic planner), `generate`/`llm` (executor loop), `fsx` (Universal Ignore Policy Engine), `hooks`, `workspace`, `skillinstall`, `export`, `observe` ([`IMPLEMENTATION_PLAN.md:39-51`](https://github.com/edynasty/RepoWiki/blob/main/IMPLEMENTATION_PLAN.md#L39-L51)).
+- `docs/` — `PRODUCT_VISION.md` (the why: principles, users, non-goals), `KNOWLEDGE_MODEL.md`, `ARCHITECTURE.md`, `CLI.md`, `SECURITY_MODEL.md`, ADRs 0001–0010 in `docs/adr/` ([`README.md:247-270`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L247-L270)).
+- `skills/rwiki/` — the one Agent Skill (`SKILL.md` plus references), embedded into the binary via `skills/embed.go` and installed by `rwiki skills install` ([`IMPLEMENTATION_PLAN.md:52-57`](https://github.com/edynasty/RepoWiki/blob/main/IMPLEMENTATION_PLAN.md#L52-L57)).
+- `benchmarks/` — storage (SQLite vs. files), retrieval (BM25F vs. embeddings), anchoring, and agent A/B experiments that motivated ADRs 0002–0004.
+- `tests/e2e/` + `tests/bench/` — offline CLI contract, git lifecycle, crash-recovery, and performance tests ([`IMPLEMENTATION_PLAN.md:52-76`](https://github.com/edynasty/RepoWiki/blob/main/IMPLEMENTATION_PLAN.md#L52-L76)).
 
-- **[Catalog Planning & Admission](catalog-planning-admission)** — How a target repository becomes a generation plan: progressive LLM catalog planning in internal/generate/catalog.go, hint/outline assembly in outline.go, and the admission gates...
-- **[Tool-Calling Agent Loop & Prompt Construction](agent-loop-and-prompts)** — The execution surface RepoWiki hands to an LLM executor or external coding agent: read-only tools with dedup and delivery tracking, the static/dynamic prompt split that keeps ca...
-- **[Unified Executor Profiles: Skills, Agent CLIs & API Executors](unified-executor-profiles)** — The Executor abstraction in internal/generate with per-user named profiles: three interchangeable entry producers (in-agent interactive skill, headless agent CLI, direct OpenAI-...
-- **[LLM Loop, SSE Parsing & Usage Ledger](llm-loop-sse-usage)** — The transport layer of `internal/llm`: Client.Run drives the tool loop with append-only history and explicit Context Epoch Resets, sse.go parses streaming responses with strict...
-- **[Run Lifecycle: Scheduler, Repair & Cost Accounting](run-scheduler-repair)** — End-to-end lifecycle of a RepoWiki generate/update run: run.lock exclusive entry, phase-ordered affinity scheduling with work-stealing and cold-prefix staggering, the per-task d...
-- **[Runtime Observability: Events, Progress & Redaction](runtime-observability)** — The internal/observe package: versioned Event records, the non-blocking ordered Bus, secret redaction, the durable redacted JSONL run journal with gap/truncation diagnostics, li...
+## Quick start
 
-### [Git Hooks & Incremental Maintenance Workflow](git-hooks-incremental)
-End-to-end flow of `rwiki hooks install`: shell blocks in git's post-* hooks, the per-work-tree event journal, the cross-platform detached auto updater, and how journal events plus content-hash evidence drive `rwiki status`/`update` for staleness-driven incremental refresh. Read before changing hook installation, the journal format, or incremental update behavior.
+```bash
+cd your-project
+rwiki init                # creates .rwiki/ (config + knowledge/)
+rwiki plan                # what knowledge this project needs
+rwiki generate --executor <profile>   # or have your agent run it via the skill (Mode A)
+rwiki overview            # L1: summary + catalog
+rwiki search "how does publishing survive a crash"
+rwiki read modules/store#publication
+rwiki sources modules/store --show
+rwiki status              # fresh / stale / drifted, incl. uncommitted edits
+```
 
-### [Configuration, Workspaces & the Agent Skill](config-workspaces-skill)
-The three configuration layers RepoWiki builds on: untrusted per-repo .rwiki/config.yaml (internal/project), user-level executor/cache/pricing config (internal/userconfig), multi-repo workspaces in .rwiki/workspace.yaml (internal/workspace), plus the embedded rwiki Agent Skill and its installer into agent homes (skills/, internal/skillinstall). Read before changing config keys, executor resolution, workspace semantics, or skill installation.
+Then **commit `.rwiki/config.yaml` and `.rwiki/knowledge/` with the code**: they are reviewable plain Markdown, shared by every teammate and agent, and since indexes are rebuilt in memory on every call there is no cache to commit or corrupt. Machine-local state (hook journal, run logs) lives under `$RWIKI_HOME` or `$XDG_STATE_HOME/rwiki`; `rwiki init --private` keeps `.rwiki/` out of git instead. Maintenance commands: `rwiki hooks install` (optional lazy journaling), `rwiki update` (refresh only stale entries; `--dry-run` needs no executor), `rwiki verify --strict` as a CI gate ([`README.md:101-185`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L101-L185), [`README.md:190-198`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L190-L198)).
 
-- **[Per-Repo Project Config (.rwiki/config.yaml)](project-config)** — The Config schema (version, name, language, exclude/include globs, ignore_files, modules) and the confined load/save lifecycle of .rwiki/config.yaml. Read before touching intern...
-- **[User Config, Executor Profiles & Budgets](user-executor-config)** — Per-user RepoWiki configuration at <UserConfigDir>/rwiki/config.yaml: named executor profiles (Direct API and Agent CLI), default executor, budgets and cache pricing. Read it be...
-- **[Multi-Repo Workspaces](multi-repo-workspaces)** — Groups several git repositories under one directory so their knowledge bases are searched and reported together. Covers the .rwiki/workspace.yaml file format, symlink-safe confi...
-- **[The rwiki Agent Skill Contract](agent-skill-contract)** — The embedded Agent Skill (skills/) that coding agents host: spec-only frontmatter plus five reference docs that make the agent drive the rwiki CLI in interactive mode with no ex...
-- **[Skill Installation into Agent Homes](skill-installation)** — How rwiki installs the embedded Agent Skill into per-agent skill directories (~/.agents/skills, ~/.claude/skills, ~/.gemini/config/skills), tracks ownership via .rwiki-skill.jso...
+## Where to go next
 
-### [Testing Strategy & Benchmarks](testing-and-benchmarks)
-The layered test plan (per-package unit/contract tests, tests/e2e binary contracts, tests/bench engine benchmarks) plus the offline measurement suites in benchmarks/ (agent A/B, retrieval, anchoring, sqlite) and how to run and interpret them; real-model results live in docs/EVALUATION.md. Read before adding tests, changing the e2e harness, or citing performance numbers.
+For the problem statement, principles ("source code is the final authority", "evidence over eloquence", "local-first"), users, and non-goals, read `docs/PRODUCT_VISION.md`; for component boundaries and dependency rules, `docs/ARCHITECTURE.md`; for the full command contract, JSON shapes, and error/exit codes, `docs/CLI.md` ([`README.md:247-270`](https://github.com/edynasty/RepoWiki/blob/main/README.md#L247-L270)).
 
-- **[Go Test Suite: E2E Contracts & Performance Benchmarks](go-test-suite)** — How /tests/ verifies RepoWiki: tests/e2e drives the real repowiki binary as separate processes against scratch git repos with an isolated home and a fake agent executor (no mode...
-- **[Agent A/B Knowledge-Usage Benchmark](agent-ab-knowledge-usage)** — Experiment that measures whether a coding agent performs better when RepoWiki knowledge is available. Run it (or extend its task set/adapters) when changing knowledge entry cont...
-- **[Retrieval Quality Evaluation (BM25F vs Embeddings)](retrieval-quality-eval)** — Benchmarks/retrieval harness: runs the 48 hand-labelled queries in queries.json four ways — real `repowiki search --json` (bm25), the same with the translated query an agent fol...
-- **[Citation Anchoring & Staleness Benchmark](anchoring-staleness-benchmark)** — Read-only git-history replay that measures RepoWiki's citation freshness policies. It samples line-range citations at a base commit, stamps them with the same code `rwiki submit...
-- **[SQLite Driver Comparison (Design Evidence)](sqlite-driver-experiment)** — The three-module Go experiment in benchmarks/sqlite/ that measured which SQLite driver can ship FTS5; the evidence behind ADR-0002 (files as the knowledge store) and docs/BENCHM...
+## Related Pages
+
+- [System Architecture & Design Decisions](architecture)
+
+---
+
+## Wiki Catalog
+
+- [System Architecture & Design Decisions](architecture)
+- [Configuration, Workspaces & the Agent Skill](config-workspaces-skill)
+  - [The rwiki Agent Skill Contract](config-workspaces-skill--agent-skill-contract)
+  - [Multi-Repo Workspaces](config-workspaces-skill--multi-repo-workspaces)
+  - [Per-Repo Project Config (.rwiki/config.yaml)](config-workspaces-skill--project-config)
+  - [Skill Installation into Agent Homes](config-workspaces-skill--skill-installation)
+  - [User Config, Executor Profiles & Budgets](config-workspaces-skill--user-executor-config)
+- [Generation Pipeline, LLM Executors & Observability](generation-and-llm)
+  - [Tool-Calling Agent Loop & Prompt Construction](generation-and-llm--agent-loop-and-prompts)
+  - [Catalog Planning & Admission](generation-and-llm--catalog-planning-admission)
+  - [LLM Loop, SSE Parsing & Usage Ledger](generation-and-llm--llm-loop-sse-usage)
+  - [Run Lifecycle: Scheduler, Repair & Cost Accounting](generation-and-llm--run-scheduler-repair)
+  - [Runtime Observability: Events, Progress & Redaction](generation-and-llm--runtime-observability)
+  - [Unified Executor Profiles: Skills, Agent CLIs & API Executors](generation-and-llm--unified-executor-profiles)
+- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
+  - [Entry Schema, Sections & Validation](knowledge-engine--entry-model-validation)
+  - [Evidence Stamping & Freshness Detection](knowledge-engine--freshness-and-evidence)
+  - [Publish Path: Validation, Stamping & Atomic Submit](knowledge-engine--publishing-and-verification)
+  - [Search Index & Progressive-Loading Retrieval](knowledge-engine--search-and-retrieval)
+  - [Incremental Update Planning & Module Discovery](knowledge-engine--update-planning)
+- [File Storage, Ignore Policies & Filesystem Safety](storage-and-safety)
+  - [Crash-Safe Atomic Writes](storage-and-safety--atomic-file-writes)
+  - [Export Pipeline and Secret Redaction](storage-and-safety--export-and-secret-redaction)
+  - [File-Backed Store and Multi-Process Locking](storage-and-safety--file-store-and-locking)
+  - [Git Plumbing for Excludes and Diffs](storage-and-safety--git-excludes-and-diffs)
+  - [Universal Ignore-Policy Engine](storage-and-safety--ignore-policy-engine)
+- [CLI Reference & Command Surface](cli-commands)
+  - [CLI Contracts: Flags, Output & Exit Codes](cli-commands--cli-contracts)
+  - [Core Knowledge & Status Commands](cli-commands--cli-core-commands)
+  - [Generation & Plan Command Flows](cli-commands--cli-generation-commands)
+  - [Hooks, Workspace, Skills & Doctor Commands](cli-commands--cli-hooks-workspace-diagnose)
+  - [Run History & Observation Commands](cli-commands--cli-runs-observation)
+- [Git Hooks & Incremental Maintenance Workflow](git-hooks-incremental)
+- [Testing Strategy & Benchmarks](testing-and-benchmarks)
+  - [Agent A/B Knowledge-Usage Benchmark](testing-and-benchmarks--agent-ab-knowledge-usage)
+  - [Citation Anchoring & Staleness Benchmark](testing-and-benchmarks--anchoring-staleness-benchmark)
+  - [Go Test Suite: E2E Contracts & Performance Benchmarks](testing-and-benchmarks--go-test-suite)
+  - [Retrieval Quality Evaluation (BM25F vs Embeddings)](testing-and-benchmarks--retrieval-quality-eval)
+  - [SQLite Driver Comparison (Design Evidence)](testing-and-benchmarks--sqlite-driver-experiment)

@@ -1,54 +1,42 @@
-### [RepoWiki Home](Home)
+### Navigation
 
-**[RepoWiki Overview & Quick Start](overview)**
-
-**[System Architecture & Design Decisions](architecture)**
-
-**[CLI Reference & Command Surface](cli-commands)**
-- [Core Knowledge & Status Commands](cli-core-commands)
-- [Generation & Plan Command Flows](cli-generation-commands)
-- [Run History & Observation Commands](cli-runs-observation)
-- [Hooks, Workspace, Skills & Doctor Commands](cli-hooks-workspace-diagnose)
-- [CLI Contracts: Flags, Output & Exit Codes](cli-contracts)
-
-**[Knowledge Engine: Entries, Search & Freshness](knowledge-engine)**
-- [Entry Schema, Sections & Validation](entry-model-validation)
-- [Search Index & Progressive-Loading Retrieval](search-and-retrieval)
-- [Evidence Stamping & Freshness Detection](freshness-and-evidence)
-- [Publish Path: Validation, Stamping & Atomic Submit](publishing-and-verification)
-- [Incremental Update Planning & Module Discovery](update-planning)
-
-**[File Storage, Ignore Policies & Filesystem Safety](storage-and-safety)**
-- [File-Backed Store and Multi-Process Locking](file-store-and-locking)
-- [Universal Ignore-Policy Engine](ignore-policy-engine)
-- [Git Plumbing for Excludes and Diffs](git-excludes-and-diffs)
-- [Crash-Safe Atomic Writes](atomic-file-writes)
-- [Export Pipeline and Secret Redaction](export-and-secret-redaction)
-
-**[Generation Pipeline, LLM Executors & Observability](generation-and-llm)**
-- [Catalog Planning & Admission](catalog-planning-admission)
-- [Tool-Calling Agent Loop & Prompt Construction](agent-loop-and-prompts)
-- [Unified Executor Profiles: Skills, Agent CLIs & API Executors](unified-executor-profiles)
-- [LLM Loop, SSE Parsing & Usage Ledger](llm-loop-sse-usage)
-- [Run Lifecycle: Scheduler, Repair & Cost Accounting](run-scheduler-repair)
-- [Runtime Observability: Events, Progress & Redaction](runtime-observability)
-
-**[Git Hooks & Incremental Maintenance Workflow](git-hooks-incremental)**
-
-**[Configuration, Workspaces & the Agent Skill](config-workspaces-skill)**
-- [Per-Repo Project Config (.rwiki/config.yaml)](project-config)
-- [User Config, Executor Profiles & Budgets](user-executor-config)
-- [Multi-Repo Workspaces](multi-repo-workspaces)
-- [The rwiki Agent Skill Contract](agent-skill-contract)
-- [Skill Installation into Agent Homes](skill-installation)
-
-**[Testing Strategy & Benchmarks](testing-and-benchmarks)**
-- [Go Test Suite: E2E Contracts & Performance Benchmarks](go-test-suite)
-- [Agent A/B Knowledge-Usage Benchmark](agent-ab-knowledge-usage)
-- [Retrieval Quality Evaluation (BM25F vs Embeddings)](retrieval-quality-eval)
-- [Citation Anchoring & Staleness Benchmark](anchoring-staleness-benchmark)
-- [SQLite Driver Comparison (Design Evidence)](sqlite-driver-experiment)
-
----
-- [GitHub Repository](https://github.com/edynasty/RepoWiki)
-- [Paseo Plugin](https://github.com/edynasty/paseo-plugin-repowiki)
+- [RepoWiki Overview & Quick Start](Home)
+- [System Architecture & Design Decisions](architecture)
+- [Configuration, Workspaces & the Agent Skill](config-workspaces-skill)
+  - [The rwiki Agent Skill Contract](config-workspaces-skill--agent-skill-contract)
+  - [Multi-Repo Workspaces](config-workspaces-skill--multi-repo-workspaces)
+  - [Per-Repo Project Config (.rwiki/config.yaml)](config-workspaces-skill--project-config)
+  - [Skill Installation into Agent Homes](config-workspaces-skill--skill-installation)
+  - [User Config, Executor Profiles & Budgets](config-workspaces-skill--user-executor-config)
+- [Generation Pipeline, LLM Executors & Observability](generation-and-llm)
+  - [Tool-Calling Agent Loop & Prompt Construction](generation-and-llm--agent-loop-and-prompts)
+  - [Catalog Planning & Admission](generation-and-llm--catalog-planning-admission)
+  - [LLM Loop, SSE Parsing & Usage Ledger](generation-and-llm--llm-loop-sse-usage)
+  - [Run Lifecycle: Scheduler, Repair & Cost Accounting](generation-and-llm--run-scheduler-repair)
+  - [Runtime Observability: Events, Progress & Redaction](generation-and-llm--runtime-observability)
+  - [Unified Executor Profiles: Skills, Agent CLIs & API Executors](generation-and-llm--unified-executor-profiles)
+- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
+  - [Entry Schema, Sections & Validation](knowledge-engine--entry-model-validation)
+  - [Evidence Stamping & Freshness Detection](knowledge-engine--freshness-and-evidence)
+  - [Publish Path: Validation, Stamping & Atomic Submit](knowledge-engine--publishing-and-verification)
+  - [Search Index & Progressive-Loading Retrieval](knowledge-engine--search-and-retrieval)
+  - [Incremental Update Planning & Module Discovery](knowledge-engine--update-planning)
+- [File Storage, Ignore Policies & Filesystem Safety](storage-and-safety)
+  - [Crash-Safe Atomic Writes](storage-and-safety--atomic-file-writes)
+  - [Export Pipeline and Secret Redaction](storage-and-safety--export-and-secret-redaction)
+  - [File-Backed Store and Multi-Process Locking](storage-and-safety--file-store-and-locking)
+  - [Git Plumbing for Excludes and Diffs](storage-and-safety--git-excludes-and-diffs)
+  - [Universal Ignore-Policy Engine](storage-and-safety--ignore-policy-engine)
+- [CLI Reference & Command Surface](cli-commands)
+  - [CLI Contracts: Flags, Output & Exit Codes](cli-commands--cli-contracts)
+  - [Core Knowledge & Status Commands](cli-commands--cli-core-commands)
+  - [Generation & Plan Command Flows](cli-commands--cli-generation-commands)
+  - [Hooks, Workspace, Skills & Doctor Commands](cli-commands--cli-hooks-workspace-diagnose)
+  - [Run History & Observation Commands](cli-commands--cli-runs-observation)
+- [Git Hooks & Incremental Maintenance Workflow](git-hooks-incremental)
+- [Testing Strategy & Benchmarks](testing-and-benchmarks)
+  - [Agent A/B Knowledge-Usage Benchmark](testing-and-benchmarks--agent-ab-knowledge-usage)
+  - [Citation Anchoring & Staleness Benchmark](testing-and-benchmarks--anchoring-staleness-benchmark)
+  - [Go Test Suite: E2E Contracts & Performance Benchmarks](testing-and-benchmarks--go-test-suite)
+  - [Retrieval Quality Evaluation (BM25F vs Embeddings)](testing-and-benchmarks--retrieval-quality-eval)
+  - [SQLite Driver Comparison (Design Evidence)](testing-and-benchmarks--sqlite-driver-experiment)
