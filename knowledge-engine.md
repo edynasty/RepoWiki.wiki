@@ -1,19 +1,33 @@
 # Knowledge Engine: Entries, Search & Freshness
 
-> The engine is RepoWiki's single gateway: it loads entries, evaluates their freshness against the working tree, ranks them with an in-memory BM25F index under token budgets, and publishes submissions only after validation and evidence stamping. Read it before changing entry schema, retrieval output, staleness semantics, or the update plan.
+> The engine is RepoWiki''s single gateway: it loads entries, evaluates their freshness against the working tree, ranks them with an in-memory BM25F index under token budgets, and publishes submissions only after validation and evidence stamping. Read it before changing entry schema, retrieval output, staleness semantics, or the update plan.
 
 ## Responsibility
 
 Every front end (CLI, skills, hooks, generators) goes through `engine.Engine`
 ([`internal/engine/engine.go:1-5`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L1-L5)). An engine is one open project: it wraps
 `project.Project`, a policy-checked file root (`fsx.Root`), the atomic
-knowledge store (`modules/store`), and one `evidence.Checker` bound to the
-root's file inventory ([`internal/engine/engine.go:62-79`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L62-L79)). Entries load lazily
-once per engine into `Item`s (id, file, parsed `Entry`, sections, cached
-freshness); the BM25F index builds on first `Search` only, so `read`,
-`sources`, `status` skip ranking cost ([`internal/engine/engine.go:100-145`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L100-L145)).
-After publishing, `Reset` drops the cache so the next call sees the new
-files ([`internal/engine/engine.go:93-98`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L93-L98)).
+knowledge store (`modules/store`, opened at `p.StoreDir()` with backups under
+`p.StateDir()`), and one `evidence.Checker` bound to the root's file
+inventory ([`internal/engine/engine.go:24-57`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L57),
+[`internal/engine/engine.go:70-88`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L70-L88)). `Engine.DisablePreviewOverlay` disables
+overlaying feature-branch local preview entries over the canonical store (used
+by sync/push operations), and `Item.Preview` flags items loaded from that
+overlay ([`internal/engine/engine.go:24-57`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L57)). Entries load lazily once per
+engine into `Item`s (id, file, parsed `Entry`, sections, `Preview`, and two
+cached freshness states: `fresh` and `freshSources`); when
+`!e.DisablePreviewOverlay && e.P.Git != nil`, `load` composes entries from
+`project.PreviewDir(e.P.StateDir(), branch)` for `e.P.EffectiveBranch` on top
+of canonical entries (replacing matching IDs, appending new ones, ignoring
+`pStore.Files()` errors while storing per-file read/parse errors on `Item.Err`,
+and re-sorting by ID). The BM25F index builds on first `Search` only, so
+`read`, `sources`, `status` skip ranking cost
+([`internal/engine/engine.go:108-187`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L108-L187)). `Engine.Freshness` evaluates full
+freshness including scope drift and populates both caches, while
+`Engine.FreshnessSources` evaluates cited sources without scanning the full
+repository inventory when `Drift` is not reported
+([`internal/engine/engine.go:212-234`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L212-L234)). After publishing, `Reset` drops the
+cache so the next call sees the new files ([`internal/engine/engine.go:101-106`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L101-L106)).
 
 ```mermaid
 flowchart LR
@@ -67,26 +81,32 @@ sections with a ≤160-char snippet from the best-matching line, using
 
 ## Bounded retrieval and progressive loading
 
-All output is token-budgeted with `index.EstimateTokens`. Defaults:
-search budget 3000 / limit 8 / 2 sections; read 4000; sources 3000
-([`internal/engine/retrieve.go:24-27`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L24-L27), `197-213`, `396-442`). `Search`
-accumulates cost per hit (`SearchHit.Cost`), always returns at least the
-first hit even when it cannot fit (snippets dropped, `truncated` set), and
-stops at the limit
-([`internal/engine/retrieve.go:249-288`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L249-L288)). `Overview` prints
+All output is token-budgeted with `index.EstimateTokens`. Defaults: overview
+budget 1500; search budget 2000 / limit 8 / 2 sections; read 4000; sources 3000
+([`internal/engine/retrieve.go:21-27`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L21-L27), [`internal/engine/retrieve.go:198-214`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L198-L214),
+[`internal/engine/retrieve.go:401-453`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L401-L453)). `Search` accumulates cost per hit
+(`SearchHit.Cost`), always returns at least the first hit even when it cannot
+fit (snippets dropped, `truncated` set), and stops at the limit
+([`internal/engine/retrieve.go:250-289`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L250-L289)). `Overview` prints
 overview/architecture summaries first, then an id+title catalog by kind until
-the budget is spent, counting `Omitted` ([`internal/engine/retrieve.go:115-165`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L115-L165)).
-`Read` returns the whole entry or one section anchor: when content does not
-fit the budget, whole sections are returned in order and `Next` names the
-first section left out; if even the first section does not fit it is cut at
-line granularity with a truncation marker
-([`internal/engine/retrieve.go:393-494`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L393-L494)). `Sources` shows excerpts/diffs of
-cited sources, attaching a file's git diff once to its first changed source,
-and lists `Omitted` refs that did not fit the budget
-([`internal/engine/retrieve.go:496-569`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L496-L569)). `Editable` returns the entry in
+the budget is spent, counting `Omitted` ([`internal/engine/retrieve.go:116-166`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L116-L166));
+`EntryRef` carries `Preview` (`json:"preview,omitempty"`) populated from
+`it.Preview`, and `ref` and `counts` use `FreshnessSources` so listing and
+status summaries skip full-repo drift scans ([`internal/engine/retrieve.go:30-46`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L30-L46),
+[`internal/engine/retrieve.go:79-99`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L79-L99)). `Read` returns the whole entry or one
+section anchor along with per-source `ReadResult.Sources` statuses and optional
+`Drift`, and `ReadOptions.NoDrift` selects `FreshnessSources` to skip the
+inventory drift scan ([`internal/engine/retrieve.go:339-366`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L339-L366),
+[`internal/engine/retrieve.go:401-453`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L401-L453)). When content does not fit the budget,
+whole sections are returned in order and `Next` names the first section left
+out; if even the first section does not fit it is cut at line granularity with
+a truncation marker ([`internal/engine/retrieve.go:398-504`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L398-L504)). `Sources` shows
+excerpts/diffs of cited sources, attaching a file's git diff once to its first
+changed source, and lists `Omitted` refs that did not fit the budget
+([`internal/engine/retrieve.go:506-579`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L506-L579)). `Editable` returns the entry in
 author form: stamps removed, header sources that only repeat a body citation
 dropped, so editing the body edits the evidence
-([`internal/engine/retrieve.go:369-391`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L369-L391), [`internal/evidence/freshness.go:469-511`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L469-L511)).
+([`internal/engine/retrieve.go:374-396`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L374-L396), [`internal/evidence/freshness.go:476-518`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L476-L518)).
 
 ## Publish path: validation, stamping, atomic submit
 
@@ -96,13 +116,13 @@ and folds body citations into `Sources` (deduped by path+lines; a bare
 mention is not folded when the file already has ranged evidence), records the
 current hash, an anchor for ranged citations, and `ScopeState`; unresolvable
 explicit citations or files excluded by policy are errors
-([`internal/evidence/freshness.go:260-310`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L260-L310), `409-467`). Then structural
-validation, optional `AuthorizeSources`, a read-hash guard (a cited file that
-changed after the author read it is rejected as `source_changed`), duplicate
-id, `basis: confirmed` without `--confirmed`, and the curated guard:
-replacing an unmanaged entry needs `--force` unless identical
-([`internal/engine/submit.go:187-247`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/submit.go#L187-L247)). New entries are managed by default,
-except human-authored/`--curated` ones; refreshes keep the previous
+([`internal/evidence/freshness.go:267-317`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L267-L317), [`internal/evidence/freshness.go:416-474`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L416-L474)).
+Then structural validation, optional `AuthorizeSources`, a read-hash guard (a
+cited file that changed after the author read it is rejected as
+`source_changed`), duplicate id, `basis: confirmed` without `--confirmed`, and
+the curated guard: replacing an unmanaged entry needs `--force` unless
+identical ([`internal/engine/submit.go:187-247`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/submit.go#L187-L247)). New entries are managed by
+default, except human-authored/`--curated` ones; refreshes keep the previous
 management decision ([`internal/engine/submit.go:217-230`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/submit.go#L217-L230)). Anything over
 `store.MaxEntryBytes` rejects the whole submission; accepted changes publish
 atomically via `Store.Publish` (each carrying an optional `IfMatch` revision
@@ -121,17 +141,20 @@ anchor, so uncommitted edits and other branches are judged correctly
 ([`internal/evidence/anchor.go:1-17`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/anchor.go#L1-L17)). Anchors combine FNV-1a line hashes with
 a polynomial rolling hash, and `locate` finds a moved block's new position in
 one pass, preferring the occurrence nearest the recorded start
-([`internal/evidence/anchor.go:32-99`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/anchor.go#L32-L99)). `Checker.Check` per source: same
-hash → `ok`; block text unchanged but file changed elsewhere → `in_place`
-(fresh); block relocated → `moved` (fresh, `Current` lines reported);
-content changed → `changed`; file gone/unreadable → `missing`; file now
-excluded by ignore/security policy → `excluded` (ignore-rule changes thus
-invalidate citations and make entries stale); no recorded hash → `unhashed`.
-An entry is `stale` on changed/missing/excluded, `unknown` when no file
-source is checkable, and drift (scope membership count + 16-hex hash of
-matched files) is reported separately — it signals possible coverage loss
-but never staleness by itself
-([`internal/evidence/freshness.go:139-254`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L139-L254), `22-59`).
+([`internal/evidence/anchor.go:32-99`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/anchor.go#L32-L99)). `Checker.CheckSources` evaluates each
+source without scanning the repository inventory: same hash → `ok`; block text
+unchanged but file changed elsewhere → `in_place` (fresh); block relocated →
+`moved` (fresh, `Current` lines reported); content changed → `changed`; file
+gone/unreadable → `missing`; file now excluded by ignore/security policy →
+`excluded` (ignore-rule changes thus invalidate citations and make entries
+stale); no recorded hash → `unhashed` ([`internal/evidence/freshness.go:22-59`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L22-L59),
+[`internal/evidence/freshness.go:139-216`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L139-L216)). An entry is `stale` on
+changed/missing/excluded, `unknown` when no file source is checkable, and
+`Checker.Check` additionally computes drift (scope membership count + 16-hex
+hash of matched files), which is reported separately — it signals possible
+coverage loss but never staleness by itself
+([`internal/evidence/freshness.go:22-59`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L22-L59), [`internal/evidence/freshness.go:139-216`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L139-L216),
+[`internal/evidence/freshness.go:227-261`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L227-L261)).
 
 ## Incremental update planning
 
@@ -142,15 +165,22 @@ managed, stale sources, drifted flag, cited files)
 modules (ranked "read first" files via `rankFiles`, 12 max), architecture
 (phase 2, built on module entries), overview (phase 3), testing and one
 `decision` per ADR (phase 4, ids disambiguated by nearest parent dir)
-([`internal/plan/plan.go:79-165`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L79-L165), `188-219`). Existing managed entries get
-`refresh` tasks (phase 0) when stale, or `extend` tasks when scope drifted
-([`internal/plan/plan.go:144-161`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L144-L161)). Curated entries are planned only when
+([`internal/plan/plan.go:79-182`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L79-L182), [`internal/plan/plan.go:205-236`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L205-L236)). A module
+is treated as already covered when every non-test code file inside it matches
+`existingScopes` collected from entries satisfying `isCoveringEntry` (non-empty
+`Scope` and ID neither `overview` nor `architecture`), falling back to probing
+`m.Dir + "/x.go"` (or `"x.go"` when `m.Dir == ""`) only when the module has no
+non-test code files ([`internal/plan/plan.go:79-182`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L79-L182),
+[`internal/plan/plan.go:400-431`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L400-L431)). Existing managed entries get `refresh` tasks
+(phase 0) when stale, or `extend` tasks when scope drifted
+([`internal/plan/plan.go:161-178`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L161-L178)). Curated entries are planned only when
 `IncludeCurated` and are never auto-executed. Each task brief names the exact
 commands to use — `rwiki read <id> --editable` plus `rwiki sources <id>
 --diff` for refresh, uncited scope files for extend — and `Coverage`
-reports what percent of non-test code files fall under module-entry scopes,
-which `status`-style output surfaces alongside fresh/stale/unknown counts
-([`internal/engine/retrieve.go:69-98`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L69-L98)). Module discovery classifies code by
+reports what percent of non-test code files fall under covering entries' scopes
+(`isCoveringEntry`), which `status`-style output surfaces alongside
+fresh/stale/unknown counts ([`internal/plan/plan.go:400-431`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L400-L431),
+[`internal/engine/retrieve.go:70-99`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L70-L99)). Module discovery classifies code by
 extension/manifest/test heuristics and skips non-module directories such as
 docs, examples and benchmarks
 ([`internal/plan/layout.go:22-78`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/layout.go#L22-L78)).
@@ -165,4 +195,4 @@ docs, examples and benchmarks
   ([`internal/evidence/freshness.go:99-122`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L99-L122)).
 - `Read` section matching is by anchor; a missing section is a
   `not_found` error whose hint points to `--toc`
-  ([`internal/engine/retrieve.go:427-429`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L427-L429)).
+  ([`internal/engine/retrieve.go:437-439`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L437-L439)).

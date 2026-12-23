@@ -43,6 +43,16 @@ worktree, root commit), and produces `Change` lists plus unified diffs.
   --untracked-files=all --no-renames` ([`internal/gitx/gitx.go:436-444`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/gitx.go#L436-L444)).
   `Diff` = `diff --no-color --no-ext-diff -U3 commit -- paths...`, truncated
   to `maxBytes` with a `[diff truncated]` marker ([`internal/gitx/gitx.go:481-494`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/gitx.go#L481-L494)).
+- **Detached worktrees.** `AddDetachedWorktree` creates a temporary empty hooks
+  directory and runs `git -c core.hooksPath=<dir> worktree add --detach
+  --quiet <dir> <commit>` so `post-checkout` hooks never fire for an internal
+  snapshot, resolves the new `Repo` via `Find` (evaluating symlinks on `Top`),
+  and removes the checkout if `Find` fails
+  ([`internal/gitx/worktree.go:11-40`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/worktree.go#L11-L40)). `RemoveWorktree` runs `worktree remove
+  --force` under a 30-second `context.WithoutCancel` timeout and falls back to
+  `os.RemoveAll` plus `worktree prune`; `PruneDetachedWorktrees` cleans up
+  leftover `<baseDir>/*/tree` (or slot) directories and prunes git metadata
+  under a 15-second non-canceled timeout ([`internal/gitx/worktree.go:42-79`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/worktree.go#L42-L79)).
 
 ## Output shapes and parsing
 
@@ -92,21 +102,38 @@ unresolved so a hook-file fingerprint can refuse a symlink
 ## Callers
 
 - **project** assembles the ignore engine: `TrackedFiles` fills
-  `fsx.Options.TrackedFiles` ([`internal/project/project.go:99-100`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L99-L100);
-  [`internal/fsx/ignore.go:192-196`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/ignore.go#L192-L196)), and `GlobalExcludesFile` feeds the
-  global-exclude config ([`internal/project/project.go:106-119`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L106-L119)).
+  `fsx.IgnoreOptions.TrackedFiles` ([`internal/project/project.go:169-170`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L169-L170);
+  [`internal/fsx/ignore.go:208-222`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/ignore.go#L208-L222)), and `GlobalExcludesFile` feeds the
+  global-exclude config ([`internal/project/project.go:176-196`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L176-L196)).
 - **engine** uses `Git.Status` for uncommitted-change detection
   ([`internal/engine/status.go:46-52`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/status.go#L46-L52)), and the retrieve path guards against
   an unknown origin commit with `CommitExists` before calling `Diff` with a
-  12000-byte cap ([`internal/engine/retrieve.go:604-632`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L604-L632)).
-- **generate** pulls `Status` for the incremental pass
-  ([`internal/generate/run.go:1424`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/run.go#L1424)).
+  12000-byte cap ([`internal/engine/retrieve.go:613-647`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L613-L647)).
+- **generate** calls `Head` and `Status` in `WorkTreeFingerprint` to verify
+  read-only tasks do not modify the work tree
+  ([`internal/generate/run.go:1677-1703`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/run.go#L1677-L1703)).
 - **hooks/cli** use `Find`, `StripLocation`, and `HooksDir` to install and
-  describe hooks safely ([`internal/cli/commands_hooks.go:196-313`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_hooks.go#L196-L313),
-  [`internal/hooks/hooks.go:124-196`](https://github.com/edynasty/RepoWiki/blob/main/internal/hooks/hooks.go#L124-L196)).
+  describe hooks safely ([`internal/cli/commands_hooks.go:263-345`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_hooks.go#L263-L345),
+  [`internal/cli/commands_hooks.go:411-439`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_hooks.go#L411-L439),
+  [`internal/hooks/hooks.go:132-198`](https://github.com/edynasty/RepoWiki/blob/main/internal/hooks/hooks.go#L132-L198)); `cmdHookEvent` also filters events by
+  the local branch allowlist (`hooks.ConfiguredBranches`/`hooks.MatchBranch`),
+  skips wiki-only `post-commit` commits via `CommitOnlyTouchesWiki`, and
+  records `SourceTreeHash`, while `Inspect`, `ConfiguredBranches`, and
+  `SetBranches` expose and maintain the local branch filter
+  ([`internal/hooks/hooks.go:217-236`](https://github.com/edynasty/RepoWiki/blob/main/internal/hooks/hooks.go#L217-L236)). Background auto-updates prune stale
+  worktrees with `PruneDetachedWorktrees`
+  ([`internal/cli/commands_hooks.go:526-545`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_hooks.go#L526-L545)), skip when `manifest.json`
+  already tracks a descendant commit (unless `forceIDs` is non-empty) using
+  `CommitExists` and `IsAncestor` in `runAutoAttempt`
+  ([`internal/cli/commands_hooks.go:670-694`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_hooks.go#L670-L694)), and pin detached worktrees to
+  the trigger commit in `openAutoEngineForCommit` via `CommitExists`,
+  `AddDetachedWorktree`, and `RemoveWorktree`
+  ([`internal/cli/commands_hooks.go:768-828`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_hooks.go#L768-L828)).
 - Tests: `internal/gitx/gitx_test.go` (ListFiles/DiffNames/CommitChanges
-  behavior) and `internal/gitx/hooks_path_test.go` (HooksDir and
-  GlobalExcludesFile contracts).
+  behavior), `internal/gitx/hooks_path_test.go` (HooksDir and
+  GlobalExcludesFile contracts), and [`internal/gitx/worktree_test.go:13-90`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/worktree_test.go#L13-L90)
+  (`TestDetachedWorktreeSkipsHooksAndCleansUp` for hook suppression and
+  worktree pruning).
 
 ```mermaid
 flowchart LR
@@ -115,10 +142,12 @@ flowchart LR
     Repo --> EX[GlobalExcludesFile / ListFiles / TrackedFiles]
     Repo --> DF[DiffNames / CommitChanges / Status / Diff]
     Repo --> HD[HooksDir / DefaultHooksDir]
+    Repo --> WT[AddDetachedWorktree / RemoveWorktree / PruneDetachedWorktrees]
   end
   EX --> FSX[internal/fsx ignore engine via internal/project]
-  DF --> ENG[internal/engine status + retrieve / internal/generate incremental]
+  DF --> ENG[internal/engine status + retrieve / internal/generate WorkTreeFingerprint]
   HD --> HK[internal/hooks installer / internal/cli commands_hooks]
+  WT --> HK
 ```
 
 ## Pitfalls

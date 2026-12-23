@@ -13,21 +13,35 @@ YAML files (project, user, workspace) plus the embedded skill content.
 ## Per-repo project config
 
 `internal/project` discovers a project (`.rwiki/knowledge`, `.rwiki/config.yaml`)
-and builds its read policy. The committed `Config` ([`internal/project/config.go:33-54`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L33-L54))
-is repository content, so it may only narrow what RepoWiki reads: `name`,
-`language`, `exclude`, `include`, `ignore_files` (e.g. `.cursorignore`,
-`.dockerignore`), and `modules` globs. It can never choose a model endpoint,
-agent command, update mode, or re-admit secret files — those live in user
-config. `LoadConfig` reads through a confined `os.Root` so a symlinked
-`.rwiki` is refused, enforces `version <= 1`, a single YAML document,
-`KnownFields`, 1 MiB size cap, and sanitizes YAML parse errors to drop raw
-scalar values ([`internal/project/config.go:111-156`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L111-L156)). `Init` idempotently creates
+and builds its read policy. The committed `Config` ([`internal/project/config.go:26-58`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L26-L58))
+is untrusted repository content: it may narrow what RepoWiki reads (`name`,
+`language`, `exclude`, `include`, `ignore_files` such as `.cursorignore` or
+`.dockerignore`, and `modules` globs) and declare team-shared Git Wiki storage
+topology via `sync` (`SyncConfig`, [`internal/project/config.go:62-77`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L62-L77)): `mode`
+(`"local"`, `"in-repo"`, or `"git-branch"`), `target_type` (`"same-repo-branch"`
+or `"external-repo"`), `remote`, `remote_url`, `branch`, `source_branch`, and
+`hook_branches`. `(*Config).SyncEnabled` ([`internal/project/config.go:80-85`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L80-L85))
+reports `true` for `"in-repo"` or `"git-branch"`. It can never choose a model
+endpoint, agent command, update mode that spends model quota, or re-admit secret
+files, nor set per-machine sync authorization (`role`, `auto-push`,
+`auto-update`) — those live in user config and local state/git config only.
+`LoadConfig` reads through a confined `os.Root` so a symlinked `.rwiki` is
+refused, enforces `version <= 1`, a single YAML document, `KnownFields`, 1 MiB
+size cap, and sanitizes YAML parse errors to drop raw scalar values
+([`internal/project/config.go:142-187`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L142-L187)). `Init` idempotently creates
 `.rwiki/{config.yaml,knowledge/,.gitignore}` via confined handles; `--private`
-appends `/rwiki/`-style patterns to `.git/info/exclude` instead of committing
-([`internal/project/config.go:187-276`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L187-L276)). `Project.Policy()` merges config
+appends `/.rwiki/`-style patterns to `.git/info/exclude` instead of committing
+([`internal/project/config.go:238-307`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L238-L307)). `Project.Policy()` merges config
 exclude/include/ignore_files with git global/local excludes and tracked-file
-heuristics ([`internal/project/project.go:84-115`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L84-L115)); per-work-tree derived state
-lives in the user home keyed by `sha256(root)` ([`internal/project/project.go:59-65`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L59-L65)).
+heuristics ([`internal/project/project.go:154-185`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L154-L185)); per-work-tree derived state
+normally lives in the user home (`Home`) under `worktrees/` keyed by
+`sha256(root)` ([`internal/project/project.go:105-111`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L105-L111)), unless overridden for an
+isolated or detached git worktree via `Project` fields ([`internal/project/project.go:29-52`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L29-L52)):
+`StateDirOverride` (`StateDir`), `StoreDirOverride` (`StoreDir`, defaulting to
+`<root>/.rwiki`), `CacheKeyRoot` (`PromptCacheRoot`), and `BranchOverride`
+(`EffectiveBranch`) ([`internal/project/project.go:55-86`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L55-L86)). Isolated local
+incremental previews live outside the working tree under `<stateDir>/previews/`
+via `PreviewDir` and `PreviewKnowledgeDir` ([`internal/project/project.go:113-135`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L113-L135)).
 
 ## User config and executor resolution
 
@@ -131,7 +145,3 @@ flowchart LR
   that coupling silently changes external CLI behavior.
 - `removeOwned` is content-hash-locked: weakening it so uninstall can delete
   edited files breaks the user-data guarantee.
-
-## Related Pages
-
-- [System Architecture & Design Decisions](architecture)

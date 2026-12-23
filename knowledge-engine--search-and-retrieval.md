@@ -41,51 +41,66 @@ section heading line counts double; section score is total/√(line count+1).
 
 ## Engine: lazy index and budget discipline
 
-`Engine` caches loaded entries via `loadOnce` and the index via `idxOnce`;
-`searchIndex()` builds the BM25F index on first use only — "of the commands that load entries,
-only search ranks them, so read, sources and status skip the cost"
-([`internal/engine/engine.go:24-48`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L48), [`internal/engine/engine.go:100-145`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L100-L145)). `Reset` (called after
-publishing) clears both so the next call sees current files
-([`internal/engine/engine.go:100-145`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L100-L145)).
+`OpenProject` opens the canonical store at `p.StoreDir()` ([`internal/engine/engine.go:70-88`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L70-L88)).
+`Engine` caches loaded entries via `loadOnce` and the index via `idxOnce`; `searchIndex()` builds
+the BM25F index on first use only — "of the commands that load entries, only search ranks them, so
+read, sources and status skip the cost" ([`internal/engine/engine.go:24-57`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L57),
+[`internal/engine/engine.go:173-187`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L173-L187)). During `load()`, when `!e.DisablePreviewOverlay && e.P.Git != nil`,
+entries from `project.PreviewDir(e.P.StateDir(), e.P.EffectiveBranch(context.Background()))` are
+composed over canonical entries with `Item.Preview = true`, replacing any matching ID (or
+appending) and re-sorting `items` by ID; callers that need only the canonical store (noted in the
+field comment as sync/push operations) set `DisablePreviewOverlay`
+([`internal/engine/engine.go:24-57`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L57), [`internal/engine/engine.go:135-168`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L135-L168)). `Reset` (called after
+publishing) clears both `loadOnce` and `idxOnce` so the next call sees current files
+([`internal/engine/engine.go:99-106`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L99-L106)). Each loaded `Item` also caches `fresh` and `freshSources`
+separately: `Freshness` runs `checker.Check` (including scope drift) and populates both, while
+`FreshnessSources` runs `checker.CheckSources` without scanning the repository inventory for scope
+drift ([`internal/engine/engine.go:212-234`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L212-L234)); `ref` (which also propagates `Item.Preview` onto
+`EntryRef.Preview`) and `counts` use `FreshnessSources` ([`internal/engine/retrieve.go:19-46`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L19-L46),
+[`internal/engine/retrieve.go:79-99`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L79-L99)). `Info` populates `ProjectInfo.Branch` via
+`e.P.EffectiveBranch(ctx)` ([`internal/engine/retrieve.go:59-68`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L59-L68)).
 
 Default budgets, in estimated tokens: Overview 1500, Search 2000 (limit 8 hits), Read 4000,
-Sources 3000 ([`internal/engine/retrieve.go:19-45`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L19-L45)). `EstimateTokens` approximates model token
+Sources 3000 ([`internal/engine/retrieve.go:19-46`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L19-L46)). `EstimateTokens` approximates model token
 count: one per CJK character, one per four bytes otherwise, "used only for output budgets"
 ([`internal/index/tokenize.go:152-210`](https://github.com/edynasty/RepoWiki/blob/main/internal/index/tokenize.go#L152-L210)).
 
 - **Overview** (`*Engine).Overview`): the L1 catalog — overview/architecture entries with
-  summaries plus every other entry as id+title grouped by kind, until the budget is spent;
-  omitted entries are counted, not listed ([`internal/engine/retrieve.go:118-165`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L118-L165)).
+  summaries plus every other entry as id and title grouped by kind, until the budget is spent;
+  omitted entries are counted, not listed ([`internal/engine/retrieve.go:119-166`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L119-L166)).
 - **Search**: with a query, ranks via the index; with a `Path`, keeps entries citing or scoping
   that file/dir, scored by `coverage` (3 exact source cite, 2 scope covers it, 1 cites something
-  under it; globs compared via their static prefix) — [`internal/engine/retrieve.go:196-289`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L196-L289) and
-  [`internal/engine/retrieve.go:296-344`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L296-L344). Hits are cost-ranked: each `SearchHit.Cost()` (id/title/summary
+  under it; globs compared via their static prefix) — [`internal/engine/retrieve.go:197-290`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L197-L290) and
+  [`internal/engine/retrieve.go:297-329`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L297-L329). Hits are cost-ranked: each `SearchHit.Cost()` (id/title/summary
   +16, each section +8, each stale source +4) accumulates against `Budget`; output is cut at the
   budget, but the first hit is always kept (with snippets dropped) and `Truncated` set
-  ([`internal/engine/retrieve.go:196-289`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L196-L289)).
+  ([`internal/engine/retrieve.go:197-290`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L197-L290)).
 - **Read**: returns whole sections in order; when a section fits no more, `fit` returns with
   `Next` naming the anchor of the first section left out; if even the first section overruns,
   `cutToBudget` cuts it at a line boundary and marks `Truncated`
-  ([`internal/engine/retrieve.go:393-494`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L393-L494)). Overlapping sections contribute only their owned
-  lines, mirroring `ownText`.
+  ([`internal/engine/retrieve.go:401-452`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L401-L452), [`internal/engine/retrieve.go:454-504`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L454-L504)). Overlapping
+  sections contribute only their owned lines, mirroring `ownText`. `ReadResult` includes per-source
+  statuses (`Sources`) alongside `StaleSources` and `Drift`, and `ReadOptions.NoDrift` skips
+  scanning the full repository inventory for scope drift by using `FreshnessSources` instead of
+  `Freshness` ([`internal/engine/retrieve.go:339-366`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L339-L366), [`internal/engine/retrieve.go:401-452`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L401-L452)).
 - **Sources**: lists each evidence source's state; `Show` adds a numbered excerpt at the
   source's *current* line positions (whole-file sources: first 40 lines), `Diff` adds the git
   diff for changed files — computed once per file and attached to its first changed source
-  ([`internal/engine/retrieve.go:529-596`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L529-L596)).
+  ([`internal/engine/retrieve.go:539-606`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L539-L606)).
 
 ## Diff safety
 
 `sourceDiff` treats the entry's paths as untrusted: the diff is only produced when the path names
 a policy-allowed **regular file** on both sides — "a directory, or a path that was a directory at
 the commit, would pull every file below it, excluded ones included, into the diff"
-([`internal/engine/retrieve.go:598-637`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L598-L637)). The git diff is capped at 12000 characters and requires
+([`internal/engine/retrieve.go:608-647`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L608-L647)). The git diff is capped at 12000 characters and requires
 the entry's `Origin.Commit` to exist.
 
 ## Data flow
 
 ```mermaid
 flowchart LR
-  A[Store files] --> B[Engine.load]
+  A["Store + preview overlay"] --> B[Engine.load]
   B --> C[searchIndex lazy]
   C --> D[index.Build BM25F]
   D --> E[Overview L1 catalog]
@@ -100,10 +115,6 @@ flowchart LR
 - The index is rebuilt every invocation; do not hold `*index.Index` across `Engine.Reset`
   (a new `idxOnce` is installed).
 - `Read` with a section anchor splits the requested section *and its subsections* so the budget
-  can stop between them ([`internal/engine/retrieve.go:393-494`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L393-L494)).
+  can stop between them ([`internal/engine/retrieve.go:401-452`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L401-L452)).
 - A search with an empty query and no path is a client error, not an empty result
-  ([`internal/engine/retrieve.go:196-289`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L196-L289)).
-
-## Related Pages
-
-- [System Architecture & Design Decisions](architecture)
+  ([`internal/engine/retrieve.go:197-290`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L197-L290)).

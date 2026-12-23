@@ -20,6 +20,7 @@ flowchart LR
   result --> summary["Summary → PlanSummary (engine/plan.go)"]
   summary --> status["Status: Stale/Uncommitted/Next (engine/status.go)"]
   result --> resolver["relatedResolver.known (engine/plan.go)"]
+  catalog["WorktreeStore.ReadCatalog (observe)"] --> resolver
 ```
 
 ## Step 1: Module discovery (`DiscoverModules`)
@@ -74,56 +75,67 @@ expects `modules/app-foo` and `modules/lib-foo`
 
 ## Step 2: Task generation (`Build`)
 
-`Build` ([`internal/plan/plan.go:79-165`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L79-L165)) turns discovered modules plus
+`Build` ([`internal/plan/plan.go:79-182`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L79-L182)) turns discovered modules plus
 `Inputs.Existing` (entries already in the knowledge base, with their `Stale`
 sources and `Drifted` flag — [`internal/plan/plan.go:42-52`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L42-L52)) into tasks:
 
 - **create**: one per discovered module not already covered — an entry
-  exists by id, or some module-kind entry's scope glob matches a probe path
-  ([`internal/plan/plan.go:86-109`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L86-L109)). Each carries `Read: rankFiles(...)`
-  and `Phase: 1`.
+  exists by id, or the combined scopes of all covering entries
+  (`isCoveringEntry` at [`internal/plan/plan.go:400-408`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L400-L408): any entry with
+  non-empty `Scope` whose `ID` is neither `overview` nor `architecture`,
+  regardless of `Kind`) match every non-test code file in the module (or,
+  when the module contains no non-test code files, a `m.Dir + "/x.go"` or
+  `"x.go"` probe path) ([`internal/plan/plan.go:86-126`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L86-L126)). Each carries
+  `Read: rankFiles(...)` and `Phase: 1`.
 - **singletons**: `architecture` (phase 2, `Read: entryPoints`,
   `Uses: moduleIDs`), `overview` (phase 3, `Uses` leads with
   `architecture`, `Read: overviewFiles`), and `testing` (phase 3, only when
   test files exist, `Read` = CI files + a sample of tests)
-  ([`internal/plan/plan.go:110-130`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L110-L130)).
+  ([`internal/plan/plan.go:127-147`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L127-L147)).
 - **decisions**: one task per ADR found by `decisionRecords`
-  ([`internal/plan/plan.go:360-381`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L360-L381) — files in `adr`/`adrs`/`decisions`
+  ([`internal/plan/plan.go:377-398`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L377-L398) — files in `adr`/`adrs`/`decisions`
   dirs or named `adr-*`, excluding readmes/templates, capped at the last
-  30), ids resolved by `decisionID` ([`internal/plan/plan.go:192-219`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L192-L219)):
+  30), ids resolved by `decisionID` ([`internal/plan/plan.go:209-236`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L209-L236)):
   `decisions/<slugged-base>`, with the nearest parent directory prepended
   on collision and a `-2`, `-3`... numeric suffix when even that is
   exhausted, so one record can never overwrite another's entry.
 - **refresh / extend** (phase 0, so maintenance runs first): an existing
   entry with `Stale` sources becomes an `ActionRefresh` task listing those
   sources; a `Drifted` entry becomes `ActionExtend` with `Read` = in-scope
-  files the entry does not cite ([`internal/plan/plan.go:144-161`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L144-L161),
-  `scopeFiles` at [`internal/plan/plan.go:169-186`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L169-L186)). Unmanaged ("curated")
+  files the entry does not cite ([`internal/plan/plan.go:161-178`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L161-L178),
+  `scopeFiles` at [`internal/plan/plan.go:186-203`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L186-L203)). Unmanaged ("curated")
   entries are included only when `Inputs.IncludeCurated` is set
   ([`internal/plan/plan.go:59-61`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L59-L61), tested at
   [`internal/plan/plan_test.go:364-411`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan_test.go#L364-L411)).
-- Tasks are stable-sorted by `Phase` ([`internal/plan/plan.go:162`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L162)).
+- Tasks are stable-sorted by `Phase` ([`internal/plan/plan.go:179`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L179)).
 
-Coverage is measured against **existing** module entries, not discovered
-modules: percentage of non-test code files matched by module scopes
-([`internal/plan/plan.go:383-404`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L383-L404); test pins "coverage counts existing module
-entries" at [`internal/plan/plan_test.go:390-393`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan_test.go#L390-L393)).
+Coverage is measured against **existing** covering entries
+(`isCoveringEntry` at [`internal/plan/plan.go:400-408`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L400-L408)), not discovered
+modules: percentage of non-test code files matched by the scopes of all
+entries with non-empty `Scope` whose `ID` is neither `overview` nor
+`architecture`, regardless of `Kind` ([`internal/plan/plan.go:410-431`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L410-L431);
+[`internal/plan/plan_test.go:288-291`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan_test.go#L288-L291) pins that coverage counts existing
+entries rather than discovered modules, and
+`TestBuildNonModuleAndSubdirScopeCoversModule` at
+[`internal/plan/plan_test.go:601-626`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan_test.go#L601-L626) verifies that nested
+`architecture`/`interface` entries cover matching modules while root
+`overview`/`architecture` scopes do not).
 
 ### File selection helpers (all deterministic)
 
-- `rankFiles` ([`internal/plan/plan.go:239-277`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L239-L277)): scores in-scope files —
+- `rankFiles` ([`internal/plan/plan.go:256-294`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L256-L294)): scores in-scope files —
   README (9), manifest (7), code files by an `entryNames` weight table
   (`main` 10, `index`/`app` 8, ...) plus size/4 KiB capped at 6, minus 0.5
   per path depth for shallow modules — then takes the top `n` with
   path-order tiebreak.
-- `entryPoints` ([`internal/plan/plan.go:286-306`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L286-L306)): shallow manifests,
+- `entryPoints` ([`internal/plan/plan.go:303-323`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L303-L323)): shallow manifests,
   depth-≤3 code files named `main`/`app`/`server`/`index`/`__main__` or
   under `cmd/`, plus architecture/design docs.
-- `ciFiles`/`sample` ([`internal/plan/plan.go:334-357`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L334-L357)): CI config
+- `ciFiles`/`sample` ([`internal/plan/plan.go:351-374`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L351-L374)): CI config
   (`GitHub workflows`, `.gitlab-ci.yml`, `tox.ini`, ...) trimmed to 4 by
   `sample`, which picks evenly-spaced indices (`len/n` step — test
   [`internal/plan/plan_test.go:522-528`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan_test.go#L522-L528) pins `sample(10,4) = 0,2,5,7`).
-- `overviewFiles` ([`internal/plan/plan.go:313-322`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L313-L322)): root-only
+- `overviewFiles` ([`internal/plan/plan.go:330-339`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L330-L339)): root-only
   `README*`, manifests, `Makefile`, `Dockerfile`, `contributing*`.
 
 The complete task set for a Go layout (4 modules + architecture + overview +
@@ -133,23 +145,28 @@ testing + 1 decision, phases `1,1,1,1,2,3,3,4`) is pinned by
 
 ## Step 3: Engine wiring (`internal/engine`)
 
-- `Engine.ProjectFiles` ([`internal/engine/plan.go:11-25`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L11-L25)) lists
+- `Engine.ProjectFiles` ([`internal/engine/plan.go:13-27`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L13-L27)) lists
   policy-allowed files with sizes — the `plan.File` input for everything
   above.
-- `Engine.Plan` ([`internal/engine/plan.go:28-63`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L28-L63)): the freshness-conditional
+- `Engine.Plan` ([`internal/engine/plan.go:30-65`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L30-L65)): the freshness-conditional
   plan. With `freshness: true` it runs `e.Freshness` per entry to fill
   `Existing.Stale`/`Drifted` (hashing every cited file); without it,
   `existing` entries carry only id/kind/scope/managed/cited — enough for
   `create` tasks, skipping the hash work since "create tasks do not depend on
   it, refresh and extend tasks do"
-  ([`internal/engine/plan.go:32-34`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L32-L34)). `Modules` options come from project
-  config ([`internal/engine/plan.go:60`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L60)).
-- `relatedResolver` ([`internal/engine/plan.go:65-90`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L65-L90)): during a build, a
+  ([`internal/engine/plan.go:34-35`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L34-L35)). `Modules` options come from project
+  config ([`internal/engine/plan.go:62`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L62)).
+- `relatedResolver` ([`internal/engine/plan.go:67-102`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L67-L102)): during a build, a
   `related:` link to an entry the plan will create is expected, not an error.
   `known(id)` first checks published ids and an `extra` hook, then lazily
-  runs the no-freshness plan (`r.e.plan(ctx, true, false)`) and accepts any
-  `ActionCreate` task id.
-- `Summary` ([`internal/engine/plan.go:92-106`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L92-L106)) condenses a `Result` into
+  populates `r.planned` from two sources: the no-freshness plan
+  (`r.e.plan(r.ctx, true, false)`), accepting any `ActionCreate` task id,
+  and the catalog read via `observe.NewWorktreeStore(r.e.P.Home,
+  filepath.Base(r.e.P.StateDir())).ReadCatalog()` (with `SetPortableDir` set
+  to `r.e.P.StoreDir()` and `SetPortableAuthoritative` set to
+  `r.e.P.Config.SyncEnabled()`), accepting any non-empty `n.ID` in
+  `cat.Nodes`.
+- `Summary` ([`internal/engine/plan.go:104-118`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L104-L118)) condenses a `Result` into
   `PlanSummary{Missing, Stale, Drifted}` by counting tasks per action — the
   "how much work remains" number callers surface.
 - `Engine.Status` ([`internal/engine/status.go:36-93`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/status.go#L36-L93)) reports per-entry
@@ -173,9 +190,10 @@ testing + 1 decision, phases `1,1,1,1,2,3,3,4`) is pinned by
   reported ([`internal/plan/plan.go:59-61`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L59-L61)) — do not wire them into the
   automatic update runner.
 - `Coverage` intentionally ignores discovered-but-unwritten modules
-  ([`internal/plan/plan.go:383-390`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L383-L390)), so a fresh repo reports 0% even though
+  ([`internal/plan/plan.go:410-431`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L410-L431)), so a fresh repo reports 0% even though
   a plan exists.
-
-## Related Pages
-
-- [System Architecture & Design Decisions](architecture)
+- `isCoveringEntry` excludes `overview` and `architecture` by **id**, not by
+  `Kind` ([`internal/plan/plan.go:400-408`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L400-L408)): nested `architecture` or
+  `interface` entries with non-empty `Scope` count toward both module
+  suppression and `Coverage`, while the root `overview`/`architecture`
+  singletons do not.

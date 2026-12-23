@@ -1,6 +1,6 @@
 # Entry Schema, Sections & Validation
 
-> The knowledge-entry contract: a Markdown file with a YAML header (SchemaVersion 1), closed Kinds and Basis values, Source exactly-one semantics, the byte-identical Render/Parse round-trip, the body's ATX section and citation model, and ValidateStructure's issue codes, size limits, secret scan and conflict-marker check. Read it before changing the entry format, header fields, or CLI validation behavior.
+> The knowledge-entry contract: a Markdown file with a YAML header (SchemaVersion 1), closed Kinds and Basis values, Source exactly-one semantics, the byte-identical Render/Parse round-trip, the body''s ATX section and citation model, and ValidateStructure''s issue codes, size limits, secret scan and conflict-marker check. Read it before changing the entry format, header fields, or CLI validation behavior.
 
 ## Responsibility
 

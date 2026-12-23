@@ -74,46 +74,61 @@ a complete line ([`internal/generate/tools.go:384-422`](https://github.com/edyna
 `SystemPrompt()` is the embedded executor's static system message: role,
 `rules`, tool guidance, the entry-format reference, and the output contract
 between `=== BEGIN RWIKI ENTRY ===` / `=== END RWIKI ENTRY ===`
-([`internal/generate/prompt.go:108-114`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L108-L114),
-[`internal/generate/prompt.go:101-106`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L101-L106)).
+([`internal/generate/prompt.go:106-119`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L106-L119)). `SystemPromptWithCustom(custom)`
+appends operator-provided `CustomPrompt` instructions when non-blank and
+returns `SystemPrompt()` byte-identically otherwise; `modelSession.Draft`
+places it in the cached system message
+([`internal/generate/prompt.go:121-130`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L121-L130),
+[`internal/generate/executor.go:237-248`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor.go#L237-L248)).
 
-`AgentPrompt(r) = AgentStaticPrefix(r) + TaskPrompt(r)`
-([`internal/generate/prompt.go:182-184`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L182-L184)). The static prefix — static
-instructions, rules, entry format, output contract, and the deterministic
-`ProjectContextPrompt` — is byte-identical across all tasks of a run so
-external agent CLIs maximize prefix cache reuse; `Request.ContextTokens`,
-`MaxReadLines`, and `MaxToolBytes` are run-wide constants for the same reason
-([`internal/generate/prompt.go:146-176`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L146-L176),
-[`internal/generate/prompt.go:24-64`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L24-L64)). `TaskPrompt` appends the dynamic part:
-task verb/id/kind/scope, `Read first` hints (line counts and symbol
-outlines), related entries, stale sources, update/moved hints, diff, and the
-current entry for refresh/extend
-([`internal/generate/prompt.go:187-255`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L187-L255)).
+`AgentPrompt(r)` returns `AgentStaticPrefix(r) + "\n\n" + TaskPrompt(r)`
+([`internal/generate/prompt.go:201-207`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L201-L207)). `AgentStaticPrefix(r)` renders the
+byte-identical, task-independent prefix across all tasks of a run — static
+instructions, tool rules restricting agents to built-in read-only file/search
+tools and forbidding external MCP tools (`mcp_*`) or shell commands,
+read/context budget guidance, `rules` plus rules 6–8
+(preserving code identifiers, requiring a mermaid diagram for
+architecture/boundary/flow entries, and strict citation/`related`
+guardrails), entry format, output contract, optional `Request.CustomPrompt`,
+and `ProjectContextPrompt` — so external agent CLIs maximize prefix cache
+reuse; `Request.CustomPrompt`, `ContextTokens`, `MaxReadLines`, and
+`MaxToolBytes` are run-wide constants for the same reason
+([`internal/generate/prompt.go:162-199`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L162-L199),
+[`internal/generate/prompt.go:24-68`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L24-L68)). External executors that support a
+system-prompt appendix file send `AgentStaticPrefix(s.req)` there and pass
+only `TaskPrompt` (plus repair context) in the dynamic prompt
+([`internal/generate/executor.go:658-680`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor.go#L658-L680)). `TaskPrompt` appends the dynamic
+part: task verb/id/kind/scope, `Read first` hints (line counts and symbol
+outlines), related entries (to build on or link in YAML `related` using exact
+IDs), stale sources, update/moved hints, diff, and the current entry for
+refresh/extend ([`internal/generate/prompt.go:210-278`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L210-L278)).
 
 Trusted boundary: `ProjectContextPrompt` JSON-escapes project name, language,
 exclusions, and overview with per-field byte caps (256/64/1024/4096,
 UTF-8-safe cut via `promptMetadata`), so repository-provided data is
 rendered as JSON data, never free-standing instructions
-([`internal/generate/prompt.go:116-144`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L116-L144)). `TestTrustedPromptBoundaryOnBothWires`
+([`internal/generate/prompt.go:132-160`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L132-L160)). `TestTrustedPromptBoundaryOnBothWires`
 asserts on both OpenAI chat and responses protocols that the trusted
 instructions/system layer contains no repository metadata and that the
 shared user context is stable across sibling tasks
-([`internal/generate/trusted_prompt_test.go:16-75`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/trusted_prompt_test.go#L16-L75)).
+([`internal/generate/trusted_prompt_test.go:16-75`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/trusted_prompt_test.go#L16-L75)), while
+`TestCustomPromptInjectionAndCacheKey` verifies `CustomPrompt` injection and
+cache-key separation ([`internal/generate/trusted_prompt_test.go:78-98`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/trusted_prompt_test.go#L78-L98)).
 
 ## Reply extraction
 
 `ExtractEntry(reply)` is a deterministic, fence-aware line parser
-([`internal/generate/prompt.go:265-309`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L265-L309)): it peels one outer code fence that
-encloses standalone markers ([`internal/generate/prompt.go:311-347`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L311-L347)), then
-scans `extractMarkedBlocks` ([`internal/generate/prompt.go:351-451`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L351-L451)) which
+([`internal/generate/prompt.go:288-332`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L288-L332)): it peels one outer code fence that
+encloses standalone markers ([`internal/generate/prompt.go:334-370`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L334-L370)), then
+scans `extractMarkedBlocks` ([`internal/generate/prompt.go:374-474`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L374-L474)) which
 ignores markers inside nested fences, treats a second BeginMarker as an
 abandoned block, and flags truncation when a BeginMarker has no matching
 EndMarker. The last marked block with YAML front-matter delimiters wins;
 with no markers it falls back to an unmarked `kind:` front-matter block
-([`internal/generate/prompt.go:453-510`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L453-L510)). `RepairPrompt(issues)` turns a
+([`internal/generate/prompt.go:476-533`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L476-L533)). `RepairPrompt(issues)` turns a
 rejection into either a full-correction ask or, when the reply may be a
 section patch, a fix-only ask
-([`internal/generate/prompt.go:257-263`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L257-L263)).
+([`internal/generate/prompt.go:280-286`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L280-L286)).
 
 ## Input limits before a turn is sent
 
@@ -127,9 +142,10 @@ executor profile: `ContextTokens` (default 64000) and `MaxToolBytes` →
 result means only intact lines count as read, so citations of the truncated
 tail are rejected `source_unread`
 ([`internal/generate/cache_phase2_test.go:112-176`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/cache_phase2_test.go#L112-L176)). The external-agent
-prompt repeats the caps as guidance — reads of at most `MaxReadLines` lines,
+static prefix repeats the caps as guidance — reads of at most
+`MaxReadLines` lines (defaulting to 150 in `AgentStaticPrefix` when unset),
 2–3 targeted slices per turn, 4–6 tool turns total, and a `~ContextTokens`
-window ([`internal/generate/prompt.go:151-162`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L151-L162), asserted in
+window ([`internal/generate/prompt.go:162-199`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L162-L199), asserted in
 [`internal/generate/input_limits_test.go:45-89`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/input_limits_test.go#L45-L89)).
 
 For agent *output*, `agentStreamParser` (`internal/generate/agent_output.go`)
@@ -137,39 +153,59 @@ is itself capped: `maxAgentStream = 4 * maxAgentOutput` bytes retained, one
 line over `maxAgentOutput` raises `agent_line_limit`, accumulated text over
 the limit raises `agent_answer_limit`, and anything retained-but-oversized
 drains without storage, raising `agent_stream_limit`
-([`internal/generate/agent_output.go:90-150`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L90-L150),
-[`internal/generate/agent_output.go:460-484`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L460-L484),
-[`internal/generate/agent_output.go:570-583`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L570-L583)).
+([`internal/generate/agent_output.go:94-154`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L94-L154),
+[`internal/generate/agent_output.go:465-489`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L465-L489),
+[`internal/generate/agent_output.go:571-589`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L571-L589),
+[`internal/generate/agent_output.go:732-771`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L732-L771)).
 
 ## Agent output parsing
 
-`agentStreamParser` incrementally parses `codex-json` and `omp-json` JSONL
-from external agent CLIs into `agentParseResult`: assistant text, observed
-turns/tool calls, session ID, and reconciled token usage
-([`internal/generate/agent_output.go:14-75`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L14-L75),
-[`internal/generate/agent_output.go:169-185`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L169-L185)). Key invariants:
+`agentStreamParser` incrementally parses `codex-json`, `omp-json`, and
+`agy-json` JSONL from external agent CLIs into `agentParseResult`:
+assistant text, observed turns/tool calls, session ID, reconciled token
+usage, and `ResultError` ([`internal/generate/agent_output.go:14-79`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L14-L79),
+[`internal/generate/agent_output.go:173-191`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L173-L191)); `AgentExecutor.invokeWithOptions`
+encodes `agy-json` stdin prompts and routes all three structured stdout
+formats through it ([`internal/generate/executor.go:866-940`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor.go#L866-L940)). Key
+invariants:
 
 - **No double counting.** Per-turn delta usage goes through
   `addTurnUsage`; a cumulative snapshot goes through `snapshot`, a
   high-water mark on the same ledger, so a regression cannot replay counted
-  usage ([`internal/generate/agent_output.go:263-285`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L263-L285),
-  [`internal/generate/agent_output.go:622-640`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L622-L640)).
+  usage ([`internal/generate/agent_output.go:269-291`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L269-L291),
+  [`internal/generate/agent_output.go:795-813`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L795-L813)).
 - **Session boundaries.** `setSession` snapshots the previous session's
-  ledger and `Result()` sums known per-session ledgers
-  ([`internal/generate/agent_output.go:223-237`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L223-L237),
-  [`internal/generate/agent_output.go:187-221`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L187-L221)); OMP's `agent_end` re-emitting
+  ledger and `Result()` sums known per-session ledgers, returning `answer`
+  for `codex-json` and `lastText` for `omp-json` and `agy-json`
+  ([`internal/generate/agent_output.go:229-243`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L229-L243),
+  [`internal/generate/agent_output.go:193-227`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L193-L227)); OMP's `agent_end` re-emitting
   the run's messages is only replayed when no model requests were observed
-  ([`internal/generate/agent_output.go:543-554`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L543-L554)).
-- **Dedup and completeness flags.** `duplicate()` suppresses repeated
-  event IDs; missing input/output usage sets `UsagePartial`; mixed model
-  names clear `ObservedModel`
-  ([`internal/generate/agent_output.go:248-261`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L248-L261),
-  [`internal/generate/agent_output.go:336-484`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L336-L484),
-  [`internal/generate/agent_output.go:496-620`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L496-L620)).
+  ([`internal/generate/agent_output.go:549-560`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L549-L560)).
+- **Dedup, model tracking, and AGY steps.** `duplicate()` suppresses
+  repeated event IDs, missing input/output usage sets `UsagePartial`, and
+  mixed model names clear `ObservedModel`
+  ([`internal/generate/agent_output.go:245-267`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L245-L267),
+  [`internal/generate/agent_output.go:342-490`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L342-L490),
+  [`internal/generate/agent_output.go:502-626`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L502-L626)). In `feedAGYLine`
+  ([`internal/generate/agent_output.go:628-793`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L628-L793)), `init` records the model and
+  starts the session, `step_update` tracks `tool` (`DONE`) and per-step
+  `agent_response` delta buffers (recording `addTurnUsage` on `DONE` or
+  failing the turn on `ERROR`/`FAILED`), and `result` adds
+  `input_tokens + cache_read_tokens` into `snapshot` because `agy`'s
+  `input_tokens` excludes `cache_read_tokens`. On `result`, a non-empty
+  `result.error` forces `failed = true` and stores the trimmed message in
+  `agentParseResult.ResultError`, while a non-empty non-`SUCCESS`
+  `result.status` without `result.error` records
+  `"agent session ended with status " + strings.TrimSpace(res.Status)` (when
+  `ResultError` is empty) and sets `usagePartial`;
+  `AgentExecutor.invokeWithOptions` appends `ResultError` to `agent_exit`
+  failures on non-zero exit codes or returns `agent_session_failed` when exit
+  succeeded with empty `parsed.Text`
+  ([`internal/generate/executor.go:1008-1023`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor.go#L1008-L1023)).
 - **Real-time events.** `emit`/`emitUsage` publish `observe.Event`s
   (turn start/complete, tool completed, usage snapshot with cache hit rate)
   while the subprocess is still running
-  ([`internal/generate/agent_output.go:287-334`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L287-L334)).
+  ([`internal/generate/agent_output.go:293-340`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agent_output.go#L293-L340)).
 
 ## Output errors feeding repair
 
@@ -185,26 +221,22 @@ front-matter, secret, size, or conflict error falls back to full-entry
 repair via `RepairPrompt`, which asks for the complete corrected entry
 between the markers, one retry with the validator error appended per the
 AGENT_MECHANISMS universal guards; otherwise the task fails closed rather
-than guessing ([`internal/generate/prompt.go:257-263`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L257-L263),
+than guessing ([`internal/generate/prompt.go:280-286`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/prompt.go#L280-L286),
 [`internal/generate/repair.go:144-187`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/repair.go#L144-L187),
 [`docs/research/AGENT_MECHANISMS.md:78-84`](https://github.com/edynasty/RepoWiki/blob/main/docs/research/AGENT_MECHANISMS.md#L78-L84)).
 
 ```mermaid
 flowchart LR
   subgraph build
-    R["Request (prompt.go:24-64)"] --> SP["AgentStaticPrefix (byte-identical)"]
+    R["Request (prompt.go:24-68)"] --> SP["AgentStaticPrefix (byte-identical)"]
     R --> TP["TaskPrompt (dynamic tail)"]
     SP --> AP["AgentPrompt"]
   end
   AP --> EX["Executor: llm.LoopWithOptions tools.go:548-900"]
   EX --> RL["ReadLog delivery tracking (tools.go:192-237)"]
-  EX --> RP["reply: ExtractEntry (prompt.go:281-309)"]
-  RP -->|external agent stdout| SP2["agentStreamParser (agent_output.go:54-75)"]
+  EX --> RP["reply: ExtractEntry (prompt.go:304-332)"]
+  RP -->|external agent stdout| SP2["agentStreamParser (agent_output.go:55-79)"]
   RP --> V["knowledge validation"]
   V -->|issues| RR["planTargetedRepair / RepairPrompt (repair.go:108)"]
   RR --> EX
 ```
-
-## Related Pages
-
-- [Generation Pipeline, LLM Executors & Observability](generation-and-llm)
