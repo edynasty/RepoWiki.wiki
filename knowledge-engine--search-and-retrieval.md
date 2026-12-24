@@ -118,3 +118,7 @@ flowchart LR
   can stop between them ([`internal/engine/retrieve.go:401-452`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L401-L452)).
 - A search with an empty query and no path is a client error, not an empty result
   ([`internal/engine/retrieve.go:197-290`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L197-L290)).
+
+## Related Pages
+
+- [System Architecture & Design Decisions](architecture)

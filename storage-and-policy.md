@@ -76,3 +76,13 @@ Supporting primitives enforce durability and concurrency without stale-lock file
 - In Git repositories, `.gitignore`, `git_global`, and `git_local` do not exclude Git-tracked files from RepoWiki; use `.rwikiignore`, `.repowikiignore`, or `.rwiki/config.yaml` `exclude` instead ([`internal/fsx/ignore.go:828-938`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/ignore.go#L828-L938)).
 - Never bypass `os.Root` or `Lstat`/`os.SameFile` checks when reading `.rwiki/` or ignore files; a symlink inside the project root defeats name-based policy checks ([`internal/fsx/root.go:650-712`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/root.go#L650-L712), [`internal/fsx/ignore.go:505-547`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/ignore.go#L505-L547)).
 - Removing a lock file after `Unlock` breaks mutual exclusion across waiters ([`internal/flock/flock.go:61-171`](https://github.com/edynasty/RepoWiki/blob/main/internal/flock/flock.go#L61-L171)).
+
+## Related Pages
+
+- [System Architecture & Design Decisions](architecture)
+- [Project Discovery and Configuration](storage-and-policy--project-discovery-and-config)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
+- [Transactional Knowledge Store](storage-and-policy--transactional-knowledge-store)
+- [Atomic I/O and File Locking](storage-and-policy--atomic-io-and-file-locking)
+- [Knowledge Entry Contract and Validation](knowledge-engine--knowledge-entry-contract)
+- [Git Plumbing and Detached Worktrees](git-sync-and-hooks--git-plumbing-and-worktrees)

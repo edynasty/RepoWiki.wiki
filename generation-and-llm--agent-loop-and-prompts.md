@@ -316,3 +316,9 @@ flowchart LR
   RR -->|AGY repair conversation| AG["agentSession.agy (executor.go:664-699)"]
   AG --> EX
 ```
+
+## Related Pages
+
+- [Direct API Client, Caching, and Metering](generation-and-runtime--llm-client-and-metering)
+- [Observability Bus, Events, and Logs](generation-and-runtime--observability-and-run-logs)
+- [Task Orchestration and Executors](generation-and-runtime--generation-orchestration)

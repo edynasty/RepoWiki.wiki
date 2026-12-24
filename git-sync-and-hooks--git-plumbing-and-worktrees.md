@@ -82,3 +82,11 @@ Other sync and conflict primitives in `internal/gitx/sync_helpers.go`:
 - **Symlink cleaning**: do not replace `workTreePath` or `resolveHooksParent` with `filepath.Clean` on paths containing `..`, or `alias/../file` can resolve differently from the OS and bypass symlink checks ([`internal/gitx/gitx.go:233-271`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/gitx.go#L233-L271), [`internal/gitx/gitx.go:273-325`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/gitx.go#L273-L325)).
 - **Linked-worktree state**: `MergeInProgress` stats files in `r.GitDir` (per-worktree), whereas `DefaultHooksDir` uses `r.CommonDir` (shared across worktrees) ([`internal/gitx/gitx.go:273-325`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/gitx.go#L273-L325), [`internal/gitx/sync_helpers.go:196-235`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/sync_helpers.go#L196-L235)).
 - **Silent errors on `LinkedWorktree`**: `filepath.EvalSymlinks` errors are discarded, so two failing paths compare equal and report `false` ([`internal/gitx/gitx.go:53-112`](https://github.com/edynasty/RepoWiki/blob/main/internal/gitx/gitx.go#L53-L112)).
+
+## Related Pages
+
+- [Git Plumbing, Hooks, Sync, and Merge](git-sync-and-hooks)
+- [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)
+- [Wiki Sync, Config, and Manifests](git-sync-and-hooks--wiki-sync-and-manifest)
+- [Merge Driver and Conflict Resolution](git-sync-and-hooks--merge-driver-and-conflicts)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)

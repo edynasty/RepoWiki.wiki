@@ -196,3 +196,9 @@ equal `overview`, `architecture`, or `testing`, or have a non-empty suffix after
 
 All 25 constants are part of the CLI contract
 ([`internal/knowledge/validate.go:12-63`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/validate.go#L12-L63)).
+
+## Related Pages
+
+- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
+- [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)

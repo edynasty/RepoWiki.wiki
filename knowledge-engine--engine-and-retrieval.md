@@ -54,3 +54,15 @@ Both `Submit` and `Verify` construct `relatedResolver` to avoid warning on `rela
 - `Reset()` replaces `sync.Once` values and clears cached maps without a mutex, so callers must invoke it between serialized operations rather than concurrently with readers ([`internal/engine/engine.go:99-106`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L99-L106)).
 - `Overview` always includes `overview` and `architecture` entries in `Intro` without enforcing the token budget against them, so oversized intro summaries push `used` past `budget` before `Catalog` budgeting begins ([`internal/engine/retrieve.go:126-140`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L126-L140)).
 - `Search` passes `--path` through `fsx.Clean` and returns `CodeInvalidInput` on rejected paths, while `sourceDiff` returns `""` silently when commit, policy, regular-file, or blob checks fail ([`internal/engine/retrieve.go:214-220`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L214-L220), [`internal/engine/retrieve.go:613-647`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L613-L647)).
+
+## Related Pages
+
+- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
+- [Knowledge Entry Contract and Validation](knowledge-engine--knowledge-entry-contract)
+- [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
+- [In-Memory BM25F Index and Tokenization](knowledge-engine--bm25f-search-index)
+- [Module Discovery and Phased Task Planning](knowledge-engine--discovery-and-planning)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
+- [Transactional Knowledge Store](storage-and-policy--transactional-knowledge-store)
+- [Project Discovery and Configuration](storage-and-policy--project-discovery-and-config)
+- [Observability Bus, Events, and Logs](generation-and-runtime--observability-and-run-logs)

@@ -75,3 +75,11 @@ Inside `internal/fsx/ignore.go`, `buildIgnoreEngine` turns `GitGlobalConfigError
 - `LoadConfig` silently ignores `cfg.Version < ConfigVersion` (including omitted `version: 0`) and only rejects `cfg.Version > ConfigVersion` ([`internal/project/config.go:169-171`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L169-L171)).
 - `Project.OpenRoot()` returns a view anchored at `p.Root`, while `StoreDir()` honors `StoreDirOverride`; callers working with detached worktrees must not confuse `Dir()` with `StoreDir()` ([`internal/project/project.go:55-65`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L55-L65), [`internal/project/project.go:216-218`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/project.go#L216-L218)).
 - `addExclude` uses `os.ReadFile` and `atomicfs.WriteFile` directly on `<Git.CommonDir>/info/exclude` rather than a project `os.Root` handle because `CommonDir` can reside outside `p.Root` in linked worktrees ([`internal/project/config.go:300-324`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L300-L324)).
+
+## Related Pages
+
+- [Storage, Security, and Ignore Policy](storage-and-policy)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
+- [Atomic I/O and File Locking](storage-and-policy--atomic-io-and-file-locking)
+- [Git Plumbing and Detached Worktrees](git-sync-and-hooks--git-plumbing-and-worktrees)
+- [Executor Configuration and Budgets](generation-and-runtime--executor-config-and-budgets)

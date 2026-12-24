@@ -63,3 +63,8 @@ flowchart LR
 - A source recorded by an older version without an anchor cannot be relocated after a change, so it counts as `changed`/`Stale` ([`internal/evidence/evidence_test.go:184-204`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/evidence_test.go#L184-L204)).
 - Files over `maxLineBytes` or binary files are still hashed but have no text: ranged citations on them fail to anchor and are reported, not silently accepted ([`internal/evidence/freshness.go:99-122`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L99-L122), [`internal/evidence/freshness.go:295-308`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L295-L308)).
 - The Checker's cache is per-instance; reusing one across commands or mutating the tree mid-run gives stale reads ([`internal/evidence/freshness.go:80-81`](https://github.com/edynasty/RepoWiki/blob/main/internal/evidence/freshness.go#L80-L81)).
+
+## Related Pages
+
+- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
+- [File Storage, Ignore Policies & Filesystem Safety](storage-and-safety)

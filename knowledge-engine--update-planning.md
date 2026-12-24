@@ -197,3 +197,7 @@ testing + 1 decision, phases `1,1,1,1,2,3,3,4`) is pinned by
   `interface` entries with non-empty `Scope` count toward both module
   suppression and `Coverage`, while the root `overview`/`architecture`
   singletons do not.
+
+## Related Pages
+
+- [System Architecture & Design Decisions](architecture)

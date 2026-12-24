@@ -1,6 +1,6 @@
 # CLI Reference & Command Surface
 
-> The full `rwiki` command surface: command table, flag syntax, exit codes, JSON shapes, and which internal package each command dispatches into. Read it before changing any command''s flags, output, or error handling — docs/CLI.md is the normative contract this surface implements.
+> The full `rwiki` command surface: command table, flag syntax, exit codes, JSON shapes, and which internal package each command dispatches into. Read it before changing any command's flags, output, or error handling — docs/CLI.md is the normative contract this surface implements.
 
 ## Entry point & command table
 
@@ -83,3 +83,7 @@ flowchart LR
   obs --> o["internal/observe\nrun history, event logs"]
   hook --> h["internal/hooks\nJournal + git hooks"]
 ```
+
+## Related Pages
+
+- [System Architecture & Design Decisions](architecture)

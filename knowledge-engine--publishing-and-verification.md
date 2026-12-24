@@ -73,3 +73,13 @@ Requirement: once a previously valid cited file becomes excluded by `.rwikiignor
 - `TestFeatureBranchPreviewOverlayComposesOverMainWiki` verifies that feature-branch preview entries override matching ids and add new entries with `Preview: true` while `main` remains isolated ([`internal/engine/preview_overlay_test.go:15-88`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/preview_overlay_test.go#L15-L88)).
 - `TestBodyCitationIssuesNameTheLine` verifies unstampable inline citations report `field: "body"` with the body line number rather than a synthetic source index ([`internal/engine/search_read_test.go:411-435`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/search_read_test.go#L411-L435)).
 - `TestResetClearsFreshnessCache` verifies cached `Item` freshness stays stable until `Reset` rebuilds the checker ([`internal/engine/status_plan_test.go:17-43`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/status_plan_test.go#L17-L43)).
+
+## Related Pages
+
+- [Engine Lifecycle and Progressive Retrieval](knowledge-engine--engine-and-retrieval)
+- [Transactional Knowledge Store](storage-and-policy--transactional-knowledge-store)
+- [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
+- [Knowledge Entry Contract and Validation](knowledge-engine--knowledge-entry-contract)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
+- [Module Discovery and Phased Task Planning](knowledge-engine--discovery-and-planning)
+- [In-Memory BM25F Index and Tokenization](knowledge-engine--bm25f-search-index)

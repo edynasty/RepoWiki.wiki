@@ -61,3 +61,10 @@ Because a workspace file can originate from a cloned repository, every read and 
 - **Schema checks left to callers:** `loadFromRwikiRoot` enforces unique `MemberName` values, not `Version` bounds or unique `Path` entries when two entries set distinct explicit `name` values ([`internal/workspace/workspace.go:191-205`](https://github.com/edynasty/RepoWiki/blob/main/internal/workspace/workspace.go#L191-L205)).
 - **`Scan` depth boundary:** Because `walk` starts at `level = 1` and checks `level < depth` only before recursing, `depth <= 0` still scans immediate children of `root` ([`internal/workspace/workspace.go:356-365`](https://github.com/edynasty/RepoWiki/blob/main/internal/workspace/workspace.go#L356-L365)).
 - **Unit test coverage:** `TestWorkspaceRefusesLinkedOrNonDirRwiki` verifies that symlinked `.rwiki` directories and symlinked `workspace.yaml` files are refused on `Find`, `Load`, and `Save` on non-Windows platforms without modifying outside sentinel files or leaking sentinel values ([`internal/workspace/workspace_test.go:13-81`](https://github.com/edynasty/RepoWiki/blob/main/internal/workspace/workspace_test.go#L13-L81)). It also verifies regular-file `.rwiki` refusal, YAML scalar redaction in `Load` errors, and that `ErrNoWorkspace` references `rwiki workspace init` ([`internal/workspace/workspace_test.go:83-124`](https://github.com/edynasty/RepoWiki/blob/main/internal/workspace/workspace_test.go#L83-L124)).
+
+## Related Pages
+
+- [Skills, Workspaces, and Publishing](skills-workspace-export)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
+- [Atomic I/O and File Locking](storage-and-policy--atomic-io-and-file-locking)
+- [Project Discovery and Configuration](storage-and-policy--project-discovery-and-config)

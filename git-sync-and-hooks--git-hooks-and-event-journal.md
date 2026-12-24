@@ -104,3 +104,9 @@ Platform detachment is isolated behind build tags:
 - `Journal.compact` discards any error from `atomicfs.WriteFile`, and `Journal.SaveAuto` writes `auto.json` before acquiring `events.lock` for `auto-history.jsonl` ([`internal/hooks/journal.go:147`](https://github.com/edynasty/RepoWiki/blob/main/internal/hooks/journal.go#L147), [`internal/hooks/journal.go:249-260`](https://github.com/edynasty/RepoWiki/blob/main/internal/hooks/journal.go#L249-L260)).
 - `Journal.MarkUpdated` skips overwriting only when `cur.Seq > seq`; equal `seq` still rewrites `updated.json` ([`internal/hooks/journal.go:228-231`](https://github.com/edynasty/RepoWiki/blob/main/internal/hooks/journal.go#L228-L231)).
 - `Spawn` does not acquire `auto.lock`; callers must coordinate concurrency using `Journal.AutoLockPath()` ([`internal/hooks/journal.go:344-345`](https://github.com/edynasty/RepoWiki/blob/main/internal/hooks/journal.go#L344-L345), [`internal/hooks/journal.go:364-388`](https://github.com/edynasty/RepoWiki/blob/main/internal/hooks/journal.go#L364-L388)).
+
+## Related Pages
+
+- [Git Plumbing, Hooks, Sync, and Merge](git-sync-and-hooks)
+- [Git Plumbing and Detached Worktrees](git-sync-and-hooks--git-plumbing-and-worktrees)
+- [Atomic I/O and File Locking](storage-and-policy--atomic-io-and-file-locking)

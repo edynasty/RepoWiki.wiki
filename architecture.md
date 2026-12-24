@@ -1,6 +1,6 @@
 # System Architecture & Design Decisions
 
-> How RepoWiki''s subsystems cooperate: Markdown+YAML entry files as the store (ADR-0002), an in-memory BM25F index per invocation (ADR-0003), content-hash freshness (ADR-0004), atomic publication, pluggable executors (ADR-0005, 0009), record-only hooks (ADR-0006), pure-Go minimal dependencies (ADR-0007), and the Universal Ignore Policy Engine (ADR-0010). Read this before changing any subsystem boundary, the entry contract, or the cache/security model.
+> How RepoWiki's subsystems cooperate: Markdown+YAML entry files as the store (ADR-0002), an in-memory BM25F index per invocation (ADR-0003), content-hash freshness (ADR-0004), atomic publication, pluggable executors (ADR-0005, 0009), record-only hooks (ADR-0006), pure-Go minimal dependencies (ADR-0007), and the Universal Ignore Policy Engine (ADR-0010). Read this before changing any subsystem boundary, the entry contract, or the cache/security model.
 
 ## Shape of the system
 

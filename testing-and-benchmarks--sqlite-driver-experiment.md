@@ -100,3 +100,7 @@ flowchart LR
   ADR --> S["modules/store: atomic multi-file publications"]
   ADR --> I["modules/index: per-process in-memory index"]
 ```
+
+## Related Pages
+
+- [System Architecture & Design Decisions](architecture)

@@ -68,3 +68,13 @@ flowchart LR
   - [`internal/skillinstall/skillinstall_test.go:21-45`](https://github.com/edynasty/RepoWiki/blob/main/internal/skillinstall/skillinstall_test.go#L21-L45) (`TestUninstallKeepsUserFiles`) and [`internal/skillinstall/skillinstall_test.go:47-103`](https://github.com/edynasty/RepoWiki/blob/main/internal/skillinstall/skillinstall_test.go#L47-L103) (`TestUninstallRefusesManifestTraversal`) verify that user-added files survive uninstall and traversing manifest entries (`../escape.txt`, `../../escape2.txt`) classify as `modified`, block unforced uninstall, and are ignored by both forced uninstall and `removeOwned`.
   - `ContentHash()` ignores errors from `embedded()` ([`internal/skillinstall/skillinstall.go:117-160`](https://github.com/edynasty/RepoWiki/blob/main/internal/skillinstall/skillinstall.go#L117-L160)), and `GlobalTargets` invokes `e.LookPath` without a nil check ([`internal/skillinstall/skillinstall.go:79-115`](https://github.com/edynasty/RepoWiki/blob/main/internal/skillinstall/skillinstall.go#L79-L115)), so callers passing custom `Env` must supply a non-nil `LookPath`.
   - `GlobalTargets` places `agy` under `antigravity`, whereas `ProjectTargets` maps `agy` to the shared `agents` target ([`internal/skillinstall/skillinstall.go:79-115`](https://github.com/edynasty/RepoWiki/blob/main/internal/skillinstall/skillinstall.go#L79-L115)).
+
+## Related Pages
+
+- [Skills, Workspaces, and Publishing](skills-workspace-export)
+- [Atomic I/O and File Locking](storage-and-policy--atomic-io-and-file-locking)
+- [CLI Command Surface and Contracts](cli-interface)
+- [Knowledge Entry Contract and Validation](knowledge-engine--knowledge-entry-contract)
+- [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
+- [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)
+- [Task Orchestration and Executors](generation-and-runtime--generation-orchestration)

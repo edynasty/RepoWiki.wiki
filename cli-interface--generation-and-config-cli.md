@@ -103,3 +103,14 @@ For general command dispatch, global flags, and the `Exit*` contract, see `cli-i
 `executorViews` formats each profile from `cfg.ExecutorNames()` ([`internal/cli/commands_generate.go:627-686`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_generate.go#L627-L686)): API rows include `protocol` (`EffectiveProtocol()`), `baseURL`, `model`, `reasoningEffort`, `apiKeyFrom`, `apiKeySet`, and `summary`; agent rows resolve `generate.BuildAgentSpecE`, check `filepath.Base(spec.Command[0])` via `lookPath` (`exec.LookPath`), and set `available` to `"on PATH"`, `"missing"`, `"invalid"`, or `"unknown"` (labeling empty `model` with a preset and no custom command as `"(native CLI default)"`).
 
 `agentView` lists `generate.AgentNames` followed by custom `cfg.Agents` keys absent from `generate.Presets` (in Go map order), resolving each with `generate.ResolveAgent` and reporting `name`, `available` (`"invalid"`, `"missing"`, or `"on PATH"`), and `command` ([`internal/cli/commands_generate.go:688-709`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_generate.go#L688-L709)).
+
+## Related Pages
+
+- [CLI Command Surface and Contracts](cli-interface)
+- [Generation, LLM Client, and Observability](generation-and-runtime)
+- [Executor Configuration and Budgets](generation-and-runtime--executor-config-and-budgets)
+- [Task Orchestration and Executors](generation-and-runtime--generation-orchestration)
+- [Observability Bus, Events, and Logs](generation-and-runtime--observability-and-run-logs)
+- [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)
+- [Merge Driver and Conflict Resolution](git-sync-and-hooks--merge-driver-and-conflicts)
+- [Wiki Sync, Config, and Manifests](git-sync-and-hooks--wiki-sync-and-manifest)

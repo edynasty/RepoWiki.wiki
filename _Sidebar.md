@@ -1,81 +1,80 @@
-### RepoWiki
+### Navigation
 
-- [[首页|Home]]
-- [[System Architecture & Design Decisions|architecture]]
-- [[CLI Reference & Command Surface|cli-commands]]
-  - [[CLI Contracts: Flags, Output & Exit Codes|cli-commands--cli-contracts]]
-  - [[Core Knowledge & Status Commands|cli-commands--cli-core-commands]]
-  - [[Generation & Plan Command Flows|cli-commands--cli-generation-commands]]
-  - [[Hooks, Workspace, Skills & Doctor Commands|cli-commands--cli-hooks-workspace-diagnose]]
-  - [[Run History & Observation Commands|cli-commands--cli-runs-observation]]
-- [[CLI Command Surface and Contracts|cli-interface]]
-  - [[Dispatcher, Flags, Exit Codes, and Help|cli-interface--dispatch-flags-and-help]]
-  - [[Workspace, Skills, Export, and Diagnostics|cli-interface--ecosystem-and-diagnostics]]
-  - [[Generation, Update, and Config Commands|cli-interface--generation-and-config-cli]]
-  - [[Git Hooks, Sync, and Merge Commands|cli-interface--git-hooks-sync-and-merge]]
-  - [[Core Knowledge Lifecycle Commands|cli-interface--knowledge-lifecycle-commands]]
-  - [[Run History, Progress, and Log Commands|cli-interface--runs-progress-and-logs]]
-- [[Configuration, Workspaces & the Agent Skill|config-workspaces-skill]]
-  - [[The rwiki Agent Skill Contract|config-workspaces-skill--agent-skill-contract]]
-  - [[Multi-Repo Workspaces|config-workspaces-skill--multi-repo-workspaces]]
-  - [[Per-Repo Project Config (.rwiki/config.yaml)|config-workspaces-skill--project-config]]
-  - [[Skill Installation into Agent Homes|config-workspaces-skill--skill-installation]]
-  - [[User Config, Executor Profiles & Budgets|config-workspaces-skill--user-executor-config]]
-- [[Generation Pipeline, LLM Executors & Observability|generation-and-llm]]
-  - [[Tool-Calling Agent Loop & Prompt Construction|generation-and-llm--agent-loop-and-prompts]]
-  - [[Catalog Planning & Admission|generation-and-llm--catalog-planning-admission]]
-  - [[LLM Loop, SSE Parsing & Usage Ledger|generation-and-llm--llm-loop-sse-usage]]
-  - [[Run Lifecycle: Scheduler, Repair & Cost Accounting|generation-and-llm--run-scheduler-repair]]
-  - [[Runtime Observability: Events, Progress & Redaction|generation-and-llm--runtime-observability]]
-  - [[Unified Executor Profiles: Skills, Agent CLIs & API Executors|generation-and-llm--unified-executor-profiles]]
-- [[Generation, LLM Client, and Observability|generation-and-runtime]]
-  - [[Executor Configuration and Budgets|generation-and-runtime--executor-config-and-budgets]]
-  - [[Task Orchestration and Executors|generation-and-runtime--generation-orchestration]]
-  - [[Direct API Client, Caching, and Metering|generation-and-runtime--llm-client-and-metering]]
-  - [[Observability Bus, Events, and Logs|generation-and-runtime--observability-and-run-logs]]
-- [[Git Hooks & Incremental Maintenance Workflow|git-hooks-incremental]]
-- [[Git Plumbing, Hooks, Sync, and Merge|git-sync-and-hooks]]
-  - [[Managed Git Hooks and Event Journal|git-sync-and-hooks--git-hooks-and-event-journal]]
-  - [[Git Plumbing and Detached Worktrees|git-sync-and-hooks--git-plumbing-and-worktrees]]
-  - [[Merge Driver and Conflict Resolution|git-sync-and-hooks--merge-driver-and-conflicts]]
-  - [[Wiki Sync, Config, and Manifests|git-sync-and-hooks--wiki-sync-and-manifest]]
-- [[Knowledge Engine: Entries, Search & Freshness|knowledge-engine]]
-  - [[In-Memory BM25F Index and Tokenization|knowledge-engine--bm25f-search-index]]
-  - [[Module Discovery and Phased Task Planning|knowledge-engine--discovery-and-planning]]
-  - [[Engine Lifecycle and Progressive Retrieval|knowledge-engine--engine-and-retrieval]]
-  - [[Entry Schema, Sections & Validation|knowledge-engine--entry-model-validation]]
-  - [[Evidence Anchoring, Freshness, and Drift|knowledge-engine--evidence-and-freshness]]
-  - [[Evidence Stamping & Freshness Detection|knowledge-engine--freshness-and-evidence]]
-  - [[Knowledge Entry Contract and Validation|knowledge-engine--knowledge-entry-contract]]
-  - [[Publish Path: Validation, Stamping & Atomic Submit|knowledge-engine--publishing-and-verification]]
-  - [[Search Index & Progressive-Loading Retrieval|knowledge-engine--search-and-retrieval]]
-  - [[Incremental Update Planning & Module Discovery|knowledge-engine--update-planning]]
-- [[RepoWiki Overview & Quick Start|overview]]
-- [[Skills, Workspaces, and Publishing|skills-workspace-export]]
-  - [[Snapshot Export and GitHub Pages Publishing|skills-workspace-export--export-and-pages-publishing]]
-  - [[Multi-Repository Workspaces|skills-workspace-export--multi-repo-workspaces]]
-  - [[Embedded Agent Skill and Installation|skills-workspace-export--rwiki-skill-and-install]]
-- [[Storage, Security, and Ignore Policy|storage-and-policy]]
-  - [[Atomic I/O and File Locking|storage-and-policy--atomic-io-and-file-locking]]
-  - [[Ignore Policy, Globbing, and Secrets|storage-and-policy--ignore-policy-and-secrets]]
-  - [[Project Discovery and Configuration|storage-and-policy--project-discovery-and-config]]
-  - [[Transactional Knowledge Store|storage-and-policy--transactional-knowledge-store]]
-- [[File Storage, Ignore Policies & Filesystem Safety|storage-and-safety]]
-  - [[Crash-Safe Atomic Writes|storage-and-safety--atomic-file-writes]]
-  - [[Export Pipeline and Secret Redaction|storage-and-safety--export-and-secret-redaction]]
-  - [[File-Backed Store and Multi-Process Locking|storage-and-safety--file-store-and-locking]]
-  - [[Git Plumbing for Excludes and Diffs|storage-and-safety--git-excludes-and-diffs]]
-  - [[Universal Ignore-Policy Engine|storage-and-safety--ignore-policy-engine]]
-- [[Testing Strategy & Benchmarks|testing-and-benchmarks]]
-  - [[Agent A/B Evaluation Harness|testing-and-benchmarks--agent-ab-benchmark]]
-  - [[Agent A/B Knowledge-Usage Benchmark|testing-and-benchmarks--agent-ab-knowledge-usage]]
-  - [[Anchoring and Retrieval Benchmarks|testing-and-benchmarks--anchoring-and-retrieval]]
-  - [[Citation Anchoring & Staleness Benchmark|testing-and-benchmarks--anchoring-staleness-benchmark]]
-  - [[Go Test Suite: E2E Contracts & Performance Benchmarks|testing-and-benchmarks--go-test-suite]]
-  - [[Retrieval Quality Evaluation (BM25F vs Embeddings)|testing-and-benchmarks--retrieval-quality-eval]]
-  - [[SQLite FTS5 Driver Benchmarks|testing-and-benchmarks--sqlite-driver-benchmarks]]
-  - [[SQLite Driver Comparison (Design Evidence)|testing-and-benchmarks--sqlite-driver-experiment]]
-  - [[Test Environment and CI Pipeline|testing-and-benchmarks--test-env-and-ci]]
+- [RepoWiki Overview & Quick Start](Home)
+- [System Architecture & Design Decisions](architecture)
+- [Configuration, Workspaces & the Agent Skill](config-workspaces-skill)
+  - [The rwiki Agent Skill Contract](config-workspaces-skill--agent-skill-contract)
+  - [Multi-Repo Workspaces](config-workspaces-skill--multi-repo-workspaces)
+  - [Per-Repo Project Config (.rwiki/config.yaml)](config-workspaces-skill--project-config)
+  - [Skill Installation into Agent Homes](config-workspaces-skill--skill-installation)
+  - [User Config, Executor Profiles & Budgets](config-workspaces-skill--user-executor-config)
+- [Generation Pipeline, LLM Executors & Observability](generation-and-llm)
+  - [Tool-Calling Agent Loop & Prompt Construction](generation-and-llm--agent-loop-and-prompts)
+  - [Catalog Planning & Admission](generation-and-llm--catalog-planning-admission)
+  - [LLM Loop, SSE Parsing & Usage Ledger](generation-and-llm--llm-loop-sse-usage)
+  - [Run Lifecycle: Scheduler, Repair & Cost Accounting](generation-and-llm--run-scheduler-repair)
+  - [Runtime Observability: Events, Progress & Redaction](generation-and-llm--runtime-observability)
+  - [Unified Executor Profiles: Skills, Agent CLIs & API Executors](generation-and-llm--unified-executor-profiles)
+- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
+  - [In-Memory BM25F Index and Tokenization](knowledge-engine--bm25f-search-index)
+  - [Module Discovery and Phased Task Planning](knowledge-engine--discovery-and-planning)
+  - [Engine Lifecycle and Progressive Retrieval](knowledge-engine--engine-and-retrieval)
+  - [Entry Schema, Sections & Validation](knowledge-engine--entry-model-validation)
+  - [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
+  - [Evidence Stamping & Freshness Detection](knowledge-engine--freshness-and-evidence)
+  - [Knowledge Entry Contract and Validation](knowledge-engine--knowledge-entry-contract)
+  - [Publish Path: Validation, Stamping & Atomic Submit](knowledge-engine--publishing-and-verification)
+  - [Search Index & Progressive-Loading Retrieval](knowledge-engine--search-and-retrieval)
+  - [Incremental Update Planning & Module Discovery](knowledge-engine--update-planning)
+- [Storage, Security, and Ignore Policy](storage-and-policy)
+  - [Atomic I/O and File Locking](storage-and-policy--atomic-io-and-file-locking)
+  - [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
+  - [Project Discovery and Configuration](storage-and-policy--project-discovery-and-config)
+  - [Transactional Knowledge Store](storage-and-policy--transactional-knowledge-store)
+- [File Storage, Ignore Policies & Filesystem Safety](storage-and-safety)
+  - [Crash-Safe Atomic Writes](storage-and-safety--atomic-file-writes)
+  - [Export Pipeline and Secret Redaction](storage-and-safety--export-and-secret-redaction)
+  - [File-Backed Store and Multi-Process Locking](storage-and-safety--file-store-and-locking)
+  - [Git Plumbing for Excludes and Diffs](storage-and-safety--git-excludes-and-diffs)
+  - [Universal Ignore-Policy Engine](storage-and-safety--ignore-policy-engine)
+- [CLI Reference & Command Surface](cli-commands)
+  - [CLI Contracts: Flags, Output & Exit Codes](cli-commands--cli-contracts)
+  - [Core Knowledge & Status Commands](cli-commands--cli-core-commands)
+  - [Generation & Plan Command Flows](cli-commands--cli-generation-commands)
+  - [Hooks, Workspace, Skills & Doctor Commands](cli-commands--cli-hooks-workspace-diagnose)
+  - [Run History & Observation Commands](cli-commands--cli-runs-observation)
+- [CLI Command Surface and Contracts](cli-interface)
+  - [Dispatcher, Flags, Exit Codes, and Help](cli-interface--dispatch-flags-and-help)
+  - [Workspace, Skills, Export, and Diagnostics](cli-interface--ecosystem-and-diagnostics)
+  - [Generation, Update, and Config Commands](cli-interface--generation-and-config-cli)
+  - [Git Hooks, Sync, and Merge Commands](cli-interface--git-hooks-sync-and-merge)
+  - [Core Knowledge Lifecycle Commands](cli-interface--knowledge-lifecycle-commands)
+  - [Run History, Progress, and Log Commands](cli-interface--runs-progress-and-logs)
+- [Skills, Workspaces, and Publishing](skills-workspace-export)
+  - [Snapshot Export and GitHub Pages Publishing](skills-workspace-export--export-and-pages-publishing)
+  - [Multi-Repository Workspaces](skills-workspace-export--multi-repo-workspaces)
+  - [Embedded Agent Skill and Installation](skills-workspace-export--rwiki-skill-and-install)
+- [Generation, LLM Client, and Observability](generation-and-runtime)
+  - [Executor Configuration and Budgets](generation-and-runtime--executor-config-and-budgets)
+  - [Task Orchestration and Executors](generation-and-runtime--generation-orchestration)
+  - [Direct API Client, Caching, and Metering](generation-and-runtime--llm-client-and-metering)
+  - [Observability Bus, Events, and Logs](generation-and-runtime--observability-and-run-logs)
+- [Git Hooks & Incremental Maintenance Workflow](git-hooks-incremental)
+- [Git Plumbing, Hooks, Sync, and Merge](git-sync-and-hooks)
+  - [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)
+  - [Git Plumbing and Detached Worktrees](git-sync-and-hooks--git-plumbing-and-worktrees)
+  - [Merge Driver and Conflict Resolution](git-sync-and-hooks--merge-driver-and-conflicts)
+  - [Wiki Sync, Config, and Manifests](git-sync-and-hooks--wiki-sync-and-manifest)
+- [Testing Strategy & Benchmarks](testing-and-benchmarks)
+  - [Agent A/B Evaluation Harness](testing-and-benchmarks--agent-ab-benchmark)
+  - [Agent A/B Knowledge-Usage Benchmark](testing-and-benchmarks--agent-ab-knowledge-usage)
+  - [Anchoring and Retrieval Benchmarks](testing-and-benchmarks--anchoring-and-retrieval)
+  - [Citation Anchoring & Staleness Benchmark](testing-and-benchmarks--anchoring-staleness-benchmark)
+  - [Go Test Suite: E2E Contracts & Performance Benchmarks](testing-and-benchmarks--go-test-suite)
+  - [Retrieval Quality Evaluation (BM25F vs Embeddings)](testing-and-benchmarks--retrieval-quality-eval)
+  - [SQLite FTS5 Driver Benchmarks](testing-and-benchmarks--sqlite-driver-benchmarks)
+  - [SQLite Driver Comparison (Design Evidence)](testing-and-benchmarks--sqlite-driver-experiment)
+  - [Test Environment and CI Pipeline](testing-and-benchmarks--test-env-and-ci)
 - **modules**
-  - [[internal/merge|modules--merge]]
-  - [[internal/sync|modules--sync]]
+  - [internal/merge](modules--merge)
+  - [internal/sync](modules--sync)

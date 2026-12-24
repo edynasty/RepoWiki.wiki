@@ -85,3 +85,10 @@ Pitfalls:
 - `pruneBackups` counts all entries from `ReadDir(-1)` rather than filtering `IsDir()`, so stray non-directory files in `BackupDir` affect retention counts ([`internal/store/store.go:1056-1126`](https://github.com/edynasty/RepoWiki/blob/main/internal/store/store.go#L1056-L1126)).
 - `Exists(id)` reports `true` for a leaf symlink, while `Read(id)` returns `ErrUnsafe` ([`internal/store/store.go:402-452`](https://github.com/edynasty/RepoWiki/blob/main/internal/store/store.go#L402-L452), [`internal/store/store.go:454-523`](https://github.com/edynasty/RepoWiki/blob/main/internal/store/store.go#L454-L523)).
 - `Store` provides single-file atomic replacement and crash recovery, not multi-file snapshot isolation for concurrent readers ([`internal/store/store.go:1-20`](https://github.com/edynasty/RepoWiki/blob/main/internal/store/store.go#L1-L20)).
+
+## Related Pages
+
+- [Storage, Security, and Ignore Policy](storage-and-policy)
+- [Atomic I/O and File Locking](storage-and-policy--atomic-io-and-file-locking)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
+- [Knowledge Entry Contract and Validation](knowledge-engine--knowledge-entry-contract)

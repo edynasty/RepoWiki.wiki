@@ -143,3 +143,7 @@ A/B study, pick a fixture commit on which `rwiki verify --strict` reports all
 entries fresh, run B-only claims cautiously (B failing a read-only task can
 mean the agent edited the tree), and remember results under
 `benchmarks/agent-ab/results/` are git-ignored and never committed.
+
+## Related Pages
+
+- [System Architecture & Design Decisions](architecture)

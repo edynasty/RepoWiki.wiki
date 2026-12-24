@@ -67,3 +67,7 @@ flowchart LR
   SA2 -- "attempts exhausted" --> REJ["rejected / failed"]
   SUB --> SUM["WriteSummary\nruns/<id> (run.go:926)"]
 ```
+
+## Related Pages
+
+- [Task Orchestration and Executors](generation-and-runtime--generation-orchestration)

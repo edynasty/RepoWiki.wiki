@@ -190,3 +190,7 @@ with directory mode `0o700` and file mode `0o600`, holding `ForceEntry` items
   through `exec.ExitError.ExitCode()` (conflict count or error status) and
   returns `(1, err)` if starting `git` fails
   ([`internal/merge/driver.go:166-177`](https://github.com/edynasty/RepoWiki/blob/main/internal/merge/driver.go#L166-L177)).
+
+## Related Pages
+
+- [internal/sync](modules--sync)

@@ -255,3 +255,7 @@ flowchart LR
 - Skills errors in `--json` mode surface inside the JSON document and still
   exit 1; plain mode surfaces them as an engine error instead
   ([`internal/cli/commands_skills.go:74-79`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_skills.go#L74-L79)).
+
+## Related Pages
+
+- [CLI Reference & Command Surface](cli-commands)

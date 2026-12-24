@@ -87,3 +87,7 @@ go run ./benchmarks/agent-ab --dry-run --max-runs 20 --model local/combo/deepsee
 ```
 
 See `testing-and-benchmarks` for how this harness fits alongside unit, e2e, engine micro-benchmarks, and real-model results recorded in `docs/EVALUATION.md`.
+
+## Related Pages
+
+- [Testing Strategy & Benchmarks](testing-and-benchmarks)

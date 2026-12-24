@@ -92,3 +92,11 @@ During `git-branch` pushes, `reconcileForPush` resolves dual-side edits cleanly 
 `normalizeCatalogNodes` deduplicates trimmed non-empty IDs (first wins), clears `ParentID` and sets `Level = 0` for self-references, missing parents, or cycles (`hasParentCycle`), recomputes `Level` from the parent chain (capped at 10 steps), stably sorts by `Order` (non-positive treated as `1_000_000 + i`, tie-broken by `ID`), and renormalizes `Order` monotonically `1..N` ([`internal/sync/catalog_merge.go:192-265`](https://github.com/edynasty/RepoWiki/blob/main/internal/sync/catalog_merge.go#L192-L265)).
 
 See `git-sync-and-hooks/merge-driver-and-conflicts` for how `merge=rwiki` invokes `MergeCatalogThreeWay` and `ReadManifest`/`WriteManifest` during Git merges, and `cli-interface` for CLI flags.
+
+## Related Pages
+
+- [Git Plumbing, Hooks, Sync, and Merge](git-sync-and-hooks)
+- [Git Plumbing and Detached Worktrees](git-sync-and-hooks--git-plumbing-and-worktrees)
+- [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)
+- [Merge Driver and Conflict Resolution](git-sync-and-hooks--merge-driver-and-conflicts)
+- [CLI Command Surface and Contracts](cli-interface)

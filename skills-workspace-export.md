@@ -1,6 +1,6 @@
 # Skills, Workspaces, and Publishing
 
-> Contracts that expose RepoWiki outside a single repository''s internal store: the embedded rwiki Agent Skill and manifest-tracked installer, multi-repository workspace configuration (.rwiki/workspace.yaml), confined Markdown/JSON snapshot exports, and the standalone GitHub Pages static Wiki publisher. Read this before changing agent skill deployment, cross-repo membership, or derived publishing outputs.
+> Contracts that expose RepoWiki outside a single repository's internal store: the embedded rwiki Agent Skill and manifest-tracked installer, multi-repository workspace configuration (.rwiki/workspace.yaml), confined Markdown/JSON snapshot exports, and the standalone GitHub Pages static Wiki publisher. Read this before changing agent skill deployment, cross-repo membership, or derived publishing outputs.
 
 ## Overview and Boundary
 
@@ -66,3 +66,14 @@ Membership helpers (`MemberName`, `Abs`, `Member`, `Add`, `Remove`) resolve syml
 | `workspace.Find` / `Load` / `Save` / `Add` / `Resolve` | Directory, `.rwiki/workspace.yaml`, member paths | `*Workspace`, `[]Member`, resolved path | `ErrNoWorkspace`; symlinked/non-dir `.rwiki`; non-regular or >1 MiB YAML; unknown/duplicate fields; root self-member; escaping symlinks |
 | `export.Export` | `*engine.Engine`, `Options{Dir, Format, Force}` | `*Result` + `rwiki-export.json` | Unknown format; target inside `.rwiki`; `ErrNotEmpty` without `Force`; symlinked target/output; invalid entries skipped into `Invalid` |
 | `publish-github-pages.mjs` | `[repoPath]`, `--branch`, `--dry-run`, `--no-api` | Static site dir, `gh-pages` commit, `LIVE_URL=` | No Markdown entries; non-GitHub `origin` (non-dry-run); git clone/commit/push failure; `gh api` failure logs warning after push |
+
+## Related Pages
+
+- [Embedded Agent Skill and Installation](skills-workspace-export--rwiki-skill-and-install)
+- [Multi-Repository Workspaces](skills-workspace-export--multi-repo-workspaces)
+- [Snapshot Export and GitHub Pages Publishing](skills-workspace-export--export-and-pages-publishing)
+- [Atomic I/O and File Locking](storage-and-policy--atomic-io-and-file-locking)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
+- [Engine Lifecycle and Progressive Retrieval](knowledge-engine--engine-and-retrieval)
+- [Knowledge Entry Contract and Validation](knowledge-engine--knowledge-entry-contract)
+- [CLI Command Surface and Contracts](cli-interface)

@@ -74,3 +74,13 @@ See `knowledge-engine/knowledge-entry-contract` for validation rules and publica
 | `plural` | [`internal/cli/commands_plan.go:79-97`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_plan.go#L79-L97) | Returns `"1 " + noun` when `n == 1`, otherwise `"<n> " + noun + "s"`. |
 
 **Pitfalls**: `wrap` measures byte length (`len(w)`), so multi-byte UTF-8 summaries wrap narrower than their visible column count. `output` discards JSON encoding write errors via `_ = enc.Encode(v)`, unlike `writeOutput`/`outputResult` used by newer streaming commands (`cli-interface`).
+
+## Related Pages
+
+- [CLI Command Surface and Contracts](cli-interface)
+- [Engine Lifecycle and Progressive Retrieval](knowledge-engine--engine-and-retrieval)
+- [Module Discovery and Phased Task Planning](knowledge-engine--discovery-and-planning)
+- [Knowledge Entry Contract and Validation](knowledge-engine--knowledge-entry-contract)
+- [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
+- [Task Orchestration and Executors](generation-and-runtime--generation-orchestration)
+- [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)

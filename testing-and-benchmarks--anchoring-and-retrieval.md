@@ -239,3 +239,10 @@ Caveats:
   `"---\n"` ([`benchmarks/retrieval/eval.py:40-52`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/retrieval/eval.py#L40-L52)). The recorded dataset is
   one 28-entry, 48-query author-labelled corpus, so 1–2 query differences fall
   within noise ([`docs/BENCHMARKS.md:179-185`](https://github.com/edynasty/RepoWiki/blob/main/docs/BENCHMARKS.md#L179-L185)).
+
+## Related Pages
+
+- [Testing Strategy & Benchmarks](testing-and-benchmarks)
+- [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
+- [In-Memory BM25F Index and Tokenization](knowledge-engine--bm25f-search-index)
+- [System Architecture & Design Decisions](architecture)

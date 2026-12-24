@@ -77,3 +77,11 @@ Other task readers are similarly deterministic: `entryPoints` collects non-test 
 - `isCoveringEntry` checks `ID`, not `Kind`, so nested entries with `kind: architecture` and a non-empty `Scope` satisfy module coverage ([`internal/plan/plan.go:400-431`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L400-L431)).
 - For non-root modules, `strings.TrimPrefix(f.Path, m.Dir)` in `rankFiles` retains a leading `/`, giving code files a uniform `-0.5` offset relative to `readme.md` and manifests ([`internal/plan/plan.go:256-301`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L256-L301)).
 - `decisionRecords` retains the last 30 matches rather than the first 30, and `relatedResolver.known` ignores errors from `e.plan` and `ReadCatalog` ([`internal/plan/plan.go:377-398`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L377-L398), [`internal/engine/plan.go:67-103`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L67-L103)).
+
+## Related Pages
+
+- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
+- [Engine Lifecycle and Progressive Retrieval](knowledge-engine--engine-and-retrieval)
+- [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
+- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
+- [Observability Bus, Events, and Logs](generation-and-runtime--observability-and-run-logs)

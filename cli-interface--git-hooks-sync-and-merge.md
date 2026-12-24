@@ -80,3 +80,11 @@ Inside `runAutoAttempt` ([`internal/cli/commands_hooks.go:670-700`](https://gith
 - `cmdMergeDriver` ([`internal/cli/commands_merge.go:20-39`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_merge.go#L20-L39)): hidden `rwiki merge-driver <base> <ours> <theirs> <path>`. Requires at least four positional arguments, discovers project state best-effort (falling back to `env.Dir` and empty `stateDir`), delegates to `merge.RunMergeDriver`, and returns `exitError{code}` for non-zero outcomes.
 - `cmdMergeResolve` ([`internal/cli/commands_merge.go:41-103`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_merge.go#L41-L103)): requires a Git repository and accepts `--apply-path` and `--file`. When `--apply-path` is set, it reads confirmed Markdown from `--file` (or `env.Stdin` when empty or `"-"`) and calls `merge.ApplyManualResolution` (wrapping errors as `engine.CodeInvalidInput`). Without `--apply-path`, it runs `merge.ResolveConflicts` to resolve managed conflicts automatically, print entries queued in `ForceRegenerate`, and list human-authored `ManualRequired` conflicts.
 - `cmdGit` ([`internal/cli/commands_merge.go:105-162`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_merge.go#L105-L162)): requires a Git repository and supports `setup-merge [--uninstall]` (calls `merge.SetupMergeDriver` with `hooks.Binary()` and attaches `ForceRegenerateIDs`) and `status` (calls `merge.InspectStatus` to show current branch, merge-driver and `.gitattributes` installation flags, managed/unmanaged/metadata conflict counts, and queued `ForceRegenerate` IDs).
+
+## Related Pages
+
+- [CLI Command Surface and Contracts](cli-interface)
+- [Git Plumbing and Detached Worktrees](git-sync-and-hooks--git-plumbing-and-worktrees)
+- [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)
+- [Wiki Sync, Config, and Manifests](git-sync-and-hooks--wiki-sync-and-manifest)
+- [Merge Driver and Conflict Resolution](git-sync-and-hooks--merge-driver-and-conflicts)

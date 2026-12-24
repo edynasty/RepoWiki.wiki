@@ -127,3 +127,7 @@ flowchart LR
   `"rwiki-docs"`, `"main"`) or validate `sync` field values beyond YAML
   decoding and `KnownFields(true)` ([`internal/project/config.go:54-77`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L54-L77),
   [`internal/project/config.go:142-187`](https://github.com/edynasty/RepoWiki/blob/main/internal/project/config.go#L142-L187)).
+
+## Related Pages
+
+- [System Architecture & Design Decisions](architecture)

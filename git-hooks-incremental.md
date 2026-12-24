@@ -1,6 +1,6 @@
 # Git Hooks & Incremental Maintenance Workflow
 
-> End-to-end flow of `rwiki hooks install`: shell blocks in git''s post-* hooks, the per-work-tree event journal, the cross-platform detached auto updater, and how journal events plus content-hash evidence drive `rwiki status`/`update` for staleness-driven incremental refresh. Read before changing how hook installation, the journal format, or incremental update behavior.
+> End-to-end flow of `rwiki hooks install`: shell blocks in git's post-* hooks, the per-work-tree event journal, the cross-platform detached auto updater, and how journal events plus content-hash evidence drive `rwiki status`/`update` for staleness-driven incremental refresh. Read before changing how hook installation, the journal format, or incremental update behavior.
 
 ## Install: the marked block in every hook
 
@@ -78,3 +78,8 @@ Hooks are a trigger, not the source of truth. Freshness is computed from file co
 2. Run `rwiki status`: journal shows last event vs last mark; stale entries are listed because their anchors no longer match or their hashes differ — a rebase that rewrote cited lines is exactly what the evidence check detects.
 3. Run `rwiki update` (or let auto mode do it: the detached updater covers the pending events and writes the new mark). `in_place`/`moved` sources stay fresh, so only genuinely rewritten citations are regenerated; `verify` confirms no `stale`/`unknown` remain.
 4. If the rebase happened with `RWIKI_HOOK_DISABLE=1` or hooks are uninstalled, steps 2–3 are identical: the journal is advisory, and content-hash evidence alone drives the refresh.
+
+## Related Pages
+
+- [internal/merge](modules--merge)
+- [internal/sync](modules--sync)

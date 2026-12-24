@@ -1,6 +1,6 @@
 # Git Plumbing, Hooks, Sync, and Merge
 
-> Coordinates RepoWiki''s Git integration across four packages: safe git plumbing and worktree discovery (internal/gitx), managed hook blocks with a per-work-tree event journal and branch-scoped lazy or detached auto updates (internal/hooks), Wiki sync configuration, validation, and status inspection (internal/sync), and the merge=rwiki driver plus post-conflict resolver (internal/merge). Read this before changing hook behavior, sync modes/targets, or Wiki merge semantics; dive into the linked child entries for package internals.
+> Coordinates RepoWiki's Git integration across four packages: safe git plumbing and worktree discovery (internal/gitx), managed hook blocks with a per-work-tree event journal and branch-scoped lazy or detached auto updates (internal/hooks), Wiki sync configuration, validation, and status inspection (internal/sync), and the merge=rwiki driver plus post-conflict resolver (internal/merge). Read this before changing hook behavior, sync modes/targets, or Wiki merge semantics; dive into the linked child entries for package internals.
 
 ## Architecture and Data Flow
 
@@ -76,3 +76,12 @@ Git invokes `RunMergeDriver` for `merge=rwiki` paths, writing the merged result 
 - **`.rwiki/knowledge/**/*.md`**: `IsManagedMarkdown` checks YAML frontmatter (scanning up to 16 KiB if no closing `\n---` is found) for `managed: true` and errs `false` on missing or unparseable headers to protect human edits. When both sides are `managed: true`, `mergeKnowledgeFiles` keeps `ours` cleanly, queues the entry ID from `EntryIDFromRelPath` via `AddForceRegenerate(stateDir, id, "merge_conflict")`, and returns `0`; otherwise it delegates to `git merge-file` ([`internal/merge/driver.go:61-112`](https://github.com/edynasty/RepoWiki/blob/main/internal/merge/driver.go#L61-L112)).
 
 When conflicts already exist in the Git index under `.rwiki/`, `ResolveConflicts` walks `repo.UnmergedPaths(ctx, ".rwiki")`, resolves `catalog.json`, `manifest.json`, and dual-`managed: true` entries from index stages `1`/`2`/`3`, stages resolved files with `git add --`, populates `ForceRegenerate` and `NeedsUpdate`, and returns unmanaged (`managed: false`) or failed entries in `ManualRequired` with `base`/`ours`/`theirs`/`current` content ([`internal/merge/resolve.go:44-113`](https://github.com/edynasty/RepoWiki/blob/main/internal/merge/resolve.go#L44-L113)). `ApplyManualResolution` writes user- or agent-merged content only to non-symlink paths inside `.rwiki/knowledge/*.md` (checked against `..` traversal and `os.Lstat`) using `atomicfs.WriteFile`, then stages the file with `git add --` ([`internal/merge/resolve.go:115-134`](https://github.com/edynasty/RepoWiki/blob/main/internal/merge/resolve.go#L115-L134)). For force-queue persistence details, see `git-sync-and-hooks/merge-driver-and-conflicts`.
+
+## Related Pages
+
+- [Git Plumbing and Detached Worktrees](git-sync-and-hooks--git-plumbing-and-worktrees)
+- [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)
+- [Wiki Sync, Config, and Manifests](git-sync-and-hooks--wiki-sync-and-manifest)
+- [Merge Driver and Conflict Resolution](git-sync-and-hooks--merge-driver-and-conflicts)
+- [System Architecture & Design Decisions](architecture)
+- [CLI Command Surface and Contracts](cli-interface)
