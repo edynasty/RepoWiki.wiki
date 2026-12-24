@@ -41,24 +41,28 @@ section heading line counts double; section score is total/√(line count+1).
 
 ## Engine: lazy index and budget discipline
 
-`OpenProject` opens the canonical store at `p.StoreDir()` ([`internal/engine/engine.go:70-88`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L70-L88)).
-`Engine` caches loaded entries via `loadOnce` and the index via `idxOnce`; `searchIndex()` builds
-the BM25F index on first use only — "of the commands that load entries, only search ranks them, so
-read, sources and status skip the cost" ([`internal/engine/engine.go:24-57`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L57),
-[`internal/engine/engine.go:173-187`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L173-L187)). During `load()`, when `!e.DisablePreviewOverlay && e.P.Git != nil`,
-entries from `project.PreviewDir(e.P.StateDir(), e.P.EffectiveBranch(context.Background()))` are
-composed over canonical entries with `Item.Preview = true`, replacing any matching ID (or
-appending) and re-sorting `items` by ID; callers that need only the canonical store (noted in the
-field comment as sync/push operations) set `DisablePreviewOverlay`
-([`internal/engine/engine.go:24-57`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L57), [`internal/engine/engine.go:135-168`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L135-L168)). `Reset` (called after
-publishing) clears both `loadOnce` and `idxOnce` so the next call sees current files
-([`internal/engine/engine.go:99-106`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L99-L106)). Each loaded `Item` also caches `fresh` and `freshSources`
-separately: `Freshness` runs `checker.Check` (including scope drift) and populates both, while
-`FreshnessSources` runs `checker.CheckSources` without scanning the repository inventory for scope
-drift ([`internal/engine/engine.go:212-234`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L212-L234)); `ref` (which also propagates `Item.Preview` onto
-`EntryRef.Preview`) and `counts` use `FreshnessSources` ([`internal/engine/retrieve.go:19-46`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L19-L46),
-[`internal/engine/retrieve.go:79-99`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L79-L99)). `Info` populates `ProjectInfo.Branch` via
-`e.P.EffectiveBranch(ctx)` ([`internal/engine/retrieve.go:59-68`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L59-L68)).
+`OpenProject` opens the root and canonical store at `p.StoreDir()` and wires the evidence checker
+with `e.fileInventory` ([`internal/engine/engine.go:75-94`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L75-L94)). `Engine` caches loaded entries via
+`loadOnce` and the index via `idxOnce`; `searchIndex()` builds the BM25F index on first use only —
+"of the commands that load entries, only search ranks them, so read, sources and status skip the
+cost" ([`internal/engine/engine.go:24-48`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L48), [`internal/engine/engine.go:184-198`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L184-L198)). During `load()`,
+when `!e.DisablePreviewOverlay && e.P.Git != nil`, entries from
+`project.PreviewDir(e.P.StateDir(), e.P.EffectiveBranch(context.Background()))` are composed over
+canonical entries with `Item.Preview = true`, replacing any matching ID (or appending) and
+re-sorting `items` by ID; callers that need only the canonical store (noted in the field comment
+as sync/push operations) set `DisablePreviewOverlay` ([`internal/engine/engine.go:24-48`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L48),
+[`internal/engine/engine.go:146-179`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L146-L179)). `Reset` (called after publishing) clears `loadOnce`,
+`idxOnce`, and the cached file inventory (`filesCached`, `files`, `filePaths`), and reinstalls the
+checker with `e.fileInventory`, so the next call sees current files
+([`internal/engine/engine.go:105-117`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L105-L117)). The inventory itself is `ProjectFiles`/`fileInventory`:
+policy-allowed files (with sizes or paths) scanned once per Engine lifetime and returned as copies
+under `filesMu` until `Reset` ([`internal/engine/plan.go:12-55`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L12-L55)). Each loaded `Item` also caches
+`fresh` and `freshSources` separately: `Freshness` runs `checker.Check` (including scope drift)
+and populates both, while `FreshnessSources` runs `checker.CheckSources` without scanning the
+repository inventory for scope drift ([`internal/engine/engine.go:223-245`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L223-L245)); `ref` (which also
+propagates `Item.Preview` onto `EntryRef.Preview`) and `counts` use `FreshnessSources`
+([`internal/engine/retrieve.go:19-46`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L19-L46), [`internal/engine/retrieve.go:79-99`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L79-L99)). `Info` populates
+`ProjectInfo.Branch` via `e.P.EffectiveBranch(ctx)` ([`internal/engine/retrieve.go:59-68`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L59-L68)).
 
 Default budgets, in estimated tokens: Overview 1500, Search 2000 (limit 8 hits), Read 4000,
 Sources 3000 ([`internal/engine/retrieve.go:19-46`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L19-L46)). `EstimateTokens` approximates model token
@@ -114,11 +118,9 @@ flowchart LR
 
 - The index is rebuilt every invocation; do not hold `*index.Index` across `Engine.Reset`
   (a new `idxOnce` is installed).
+- The cached file inventory (`files`, `filePaths`) is also invalidated only by `Reset`; a
+  long-lived `Engine` will not see files added or removed on disk until `Reset` runs.
 - `Read` with a section anchor splits the requested section *and its subsections* so the budget
   can stop between them ([`internal/engine/retrieve.go:401-452`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L401-L452)).
 - A search with an empty query and no path is a client error, not an empty result
   ([`internal/engine/retrieve.go:197-290`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/retrieve.go#L197-L290)).
-
-## Related Pages
-
-- [System Architecture & Design Decisions](architecture)

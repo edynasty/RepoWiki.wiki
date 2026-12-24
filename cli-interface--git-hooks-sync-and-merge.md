@@ -2,6 +2,52 @@
 
 > Documents the CLI layer for managed Git hooks, hidden hook and auto-update entrypoints, Git Wiki synchronization and isolated branch previews, and the Git merge driver and conflict-resolution commands. Read this before changing hooks, auto-update, sync orchestration, preview isolation, or merge CLI flows.
 
+Then body exact. Need maybe update the summary? no.
+
+One subtlety: "Correct the entry id: cli-interface/git-hooks-sync-and-merge, kind: workflow. Keep this id and kind." It might be a generic instruction; existing already has id. Fine.
+
+Let's double-check all ranges and claims around sync bullet:
+- `cmdSyncStatus` line 49 `checkRemote := f.Bool("remote", "query remote branch ref via git ls-remote")`, line 50 fast. line 59 `InspectStatus(... StatusOptions{CheckRemote: *checkRemote, Fast: *fast})`. Good.
+
+Should we mention exact help string "skip full-repository plan scan for faster status checks"? Yes useful. Keep concise.
+
+Potential concern: "Every citation path:start-end must be clean repository-relative path with NO leading /" — yes.
+
+"avoid re-citing other entries' files" — existing entry cites `cli.go`, `commands_hooks.go`, `commands_sync.go`, `commands_merge.go`, all inside scope `/internal/cli/`. Good.
+
+Now let's make sure no code blocks unclosed. There is a mermaid block, closed. Good.
+
+Let's craft final exactly.=== BEGIN RWIKI ENTRY ===
+---
+schema: 1
+id: cli-interface/git-hooks-sync-and-merge
+kind: workflow
+title: Git Hooks, Sync, and Merge Commands
+summary: >-
+  Documents the CLI layer for managed Git hooks, hidden hook and auto-update
+  entrypoints, Git Wiki synchronization and isolated branch previews, and the
+  Git merge driver and conflict-resolution commands. Read this before changing
+  hooks, auto-update, sync orchestration, preview isolation, or merge CLI flows.
+tags:
+  - cli
+  - hooks
+  - auto-update
+  - sync
+  - preview
+  - merge-driver
+  - git
+scope:
+  - /internal/cli/
+related:
+  - cli-interface
+  - git-sync-and-hooks/git-plumbing-and-worktrees
+  - git-sync-and-hooks/git-hooks-and-event-journal
+  - git-sync-and-hooks/wiki-sync-and-manifest
+  - git-sync-and-hooks/merge-driver-and-conflicts
+basis: source
+managed: true
+---
+
 ## Overview and Command Registration
 
 Six commands in [`internal/cli/cli.go:73-90`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/cli.go#L73-L90) expose Git automation on top of the shared CLI dispatcher (`cli-interface`): `hooks`, `sync`, `git`, and `merge-resolve` are user-facing, while `hook` (`cmdHookEvent`) and `merge-driver` (`cmdMergeDriver`) are registered with `hidden: true` for Git itself to invoke. Their domain logic lives in sibling packages (`git-sync-and-hooks/git-hooks-and-event-journal`, `git-sync-and-hooks/wiki-sync-and-manifest`, `git-sync-and-hooks/merge-driver-and-conflicts`, and `git-sync-and-hooks/git-plumbing-and-worktrees`); this layer handles flag validation, safety gates, environment hygiene, detached engine isolation, and CLI output framing.
@@ -64,13 +110,13 @@ Inside `runAutoAttempt` ([`internal/cli/commands_hooks.go:670-700`](https://gith
 
 `cmdSync` ([`internal/cli/commands_sync.go:20-45`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L20-L45)) routes an empty argument list or leading flag to `cmdSyncOrchestrate`; otherwise it dispatches `status`, `pull`, `push`, `test`, `config`, `migrate-check`, `history`, or `preview`.
 
-- `cmdSyncStatus` ([`internal/cli/commands_sync.go:47-99`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L47-L99)): accepts `--remote` to query remote refs via `git ls-remote` and calls `wikisync.InspectStatus`.
-- `cmdSyncPull` and `cmdSyncPush` ([`internal/cli/commands_sync.go:101-155`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L101-L155)): `pull` accepts `--force` and `--dry-run` (`wikisync.PullIntoProject`); `push` accepts `--dry-run` and `--message` (`wikisync.Push`). Both return `exitError{ExitFailure}` when `!res.OK`.
-- `cmdSyncTest` ([`internal/cli/commands_sync.go:157-198`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L157-L198)): overrides `Mode`, `TargetType`, `Remote`, `RemoteURL`, and `Branch` in memory from flags before calling `wikisync.TestConnection`; returns `ExitFailure` when `!res.OK`.
-- `cmdSyncConfig` ([`internal/cli/commands_sync.go:200-345`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L200-L345)): defaults to `show`. `set` accepts string flags (`--mode`, `--target-type`, `--remote`, `--remote-url`, `--branch`, `--source-branch`, `--hook-branches` with `"__unset__"` sentinel, `--role`), boolean-string flags accepting `true|1|yes` or `false|0|no` (`--auto-pull`, `--auto-update`, `--auto-evolve`, `--auto-push`, `--auto-check-remote`, `--auto-commit-in-repo`, `--exclude-locally`), and `--apply-hooks`. Invalid configs map to `engine.CodeInvalidInput`. Note that although `--apply-hooks` help text mentions "install/uninstall", the implementation calls `hooks.Install` with `ModeAuto` when `saved.AutoUpdate && saved.Role != wikisync.RoleReader` and with `ModeLazy` otherwise, surfacing hook errors as `hookWarning` without failing the command.
-- `cmdSyncMigrateCheck` and `cmdSyncHistory` ([`internal/cli/commands_sync.go:347-395`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L347-L395)): `migrate-check` takes `--to` (default `wikisync.ModeGitBranch`) and calls `wikisync.CheckMigration`; `history` takes `--limit` (default `20`) and calls `wikisync.History`.
-- `cmdSyncPreview` ([`internal/cli/commands_sync.go:397-462`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L397-L462), [`internal/cli/commands_sync.go:463-524`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L463-L524)): takes `--clean`, `--status`, `--executor`, `--model`, and `--reasoning-effort`. It requires an initialized project, a Git repository, and a non-empty `EffectiveBranch` (detached `HEAD` is rejected). `--clean` calls `wikisync.CleanPreview`; `--status` reports affected chapters without generating; zero affected entries and zero `NewModules` returns early. To avoid mutating canonical `.rwiki/knowledge/`, it creates `project.PreviewDir(eng.P.StateDir(), branch)/knowledge`, seeds missing copies of affected entries, clones `*eng.P` with `StoreDirOverride = previewStoreDir`, opens `previewEng`, and sets `previewEng.DisablePreviewOverlay = true`. It then runs `generate.Run` (`Operation: "preview"`, `Only` and `ForceIDs` set to `st.AffectedEntries`, actions refresh/extend/create). Note that generation failures are reported via JSON `"ok": false` rather than a non-zero exit code.
-- `cmdSyncOrchestrate` ([`internal/cli/commands_sync.go:526-638`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L526-L638)): accepts `--dry-run` and runs three stages:
+- `cmdSyncStatus` ([`internal/cli/commands_sync.go:47-100`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L47-L100)): accepts `--remote` (query remote branch ref via `git ls-remote`) and `--fast` (skip full-repository plan scan for faster status checks), passing `CheckRemote` and `Fast` in `wikisync.StatusOptions` to `wikisync.InspectStatus`.
+- `cmdSyncPull` and `cmdSyncPush` ([`internal/cli/commands_sync.go:102-156`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L102-L156)): `pull` accepts `--force` and `--dry-run` (`wikisync.PullIntoProject`); `push` accepts `--dry-run` and `--message` (`wikisync.Push`). Both return `exitError{ExitFailure}` when `!res.OK`.
+- `cmdSyncTest` ([`internal/cli/commands_sync.go:158-199`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L158-L199)): overrides `Mode`, `TargetType`, `Remote`, `RemoteURL`, and `Branch` in memory from flags before calling `wikisync.TestConnection`; returns `ExitFailure` when `!res.OK`.
+- `cmdSyncConfig` ([`internal/cli/commands_sync.go:201-346`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L201-L346)): defaults to `show`. `set` accepts string flags (`--mode`, `--target-type`, `--remote`, `--remote-url`, `--branch`, `--source-branch`, `--hook-branches` with `"__unset__"` sentinel, `--role`), boolean-string flags accepting `true|1|yes` or `false|0|no` (`--auto-pull`, `--auto-update`, `--auto-evolve`, `--auto-push`, `--auto-check-remote`, `--auto-commit-in-repo`, `--exclude-locally`), and `--apply-hooks`. Invalid configs map to `engine.CodeInvalidInput`. Note that although `--apply-hooks` help text mentions "install/uninstall", the implementation calls `hooks.Install` with `ModeAuto` when `saved.AutoUpdate && saved.Role != wikisync.RoleReader` and with `ModeLazy` otherwise, surfacing hook errors as `hookWarning` without failing the command.
+- `cmdSyncMigrateCheck` and `cmdSyncHistory` ([`internal/cli/commands_sync.go:348-396`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L348-L396)): `migrate-check` takes `--to` (default `wikisync.ModeGitBranch`) and calls `wikisync.CheckMigration`; `history` takes `--limit` (default `20`) and calls `wikisync.History`.
+- `cmdSyncPreview` ([`internal/cli/commands_sync.go:398-463`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L398-L463), [`internal/cli/commands_sync.go:464-525`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L464-L525)): takes `--clean`, `--status`, `--executor`, `--model`, and `--reasoning-effort`. It requires an initialized project, a Git repository, and a non-empty `EffectiveBranch` (detached `HEAD` is rejected). `--clean` calls `wikisync.CleanPreview`; `--status` reports affected chapters without generating; zero affected entries and zero `NewModules` returns early. To avoid mutating canonical `.rwiki/knowledge/`, it creates `project.PreviewDir(eng.P.StateDir(), branch)/knowledge`, seeds missing copies of affected entries, clones `*eng.P` with `StoreDirOverride = previewStoreDir`, opens `previewEng`, and sets `previewEng.DisablePreviewOverlay = true`. It then runs `generate.Run` (`Operation: "preview"`, `Only` and `ForceIDs` set to `st.AffectedEntries`, actions refresh/extend/create). Note that generation failures are reported via JSON `"ok": false` rather than a non-zero exit code.
+- `cmdSyncOrchestrate` ([`internal/cli/commands_sync.go:527-639`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_sync.go#L527-L639)): accepts `--dry-run` and runs three stages:
   1. Calls `PullIntoProject` when `Mode != ModeLocal && (AutoPull || !p.Initialized)`, exiting `ExitFailure` on conflicts (`!pullRes.OK && len(pullRes.Conflicts) > 0`); returns `nil` if the project remains uninitialized.
   2. Opens the engine, inspects status (`CheckRemote: Mode == ModeGitBranch`), and for `RolePublisher` with `AutoUpdate` and `OnSourceBranch` plus pending delta (`BehindCommits`, `AffectedPages`, `NewModules`, or `ForceRegenerate`), runs `generate.Run` (`Operation: "sync-update"`, `ProgressiveCatalog: true`, `EvolveCatalog: cfg.AutoEvolve`, `CreateOnlyEvolved: true`). On clean success it clears finished force-regenerate IDs and calls `RefreshManifest`. Config, executor, or generation errors in this stage are ignored rather than failing the command.
   3. Calls `wikisync.Push` when `Mode != ModeLocal && Role == RolePublisher && AutoPush && st.OnSourceBranch`, returning `ExitFailure` if `!pushRes.OK`.
@@ -80,11 +126,4 @@ Inside `runAutoAttempt` ([`internal/cli/commands_hooks.go:670-700`](https://gith
 - `cmdMergeDriver` ([`internal/cli/commands_merge.go:20-39`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_merge.go#L20-L39)): hidden `rwiki merge-driver <base> <ours> <theirs> <path>`. Requires at least four positional arguments, discovers project state best-effort (falling back to `env.Dir` and empty `stateDir`), delegates to `merge.RunMergeDriver`, and returns `exitError{code}` for non-zero outcomes.
 - `cmdMergeResolve` ([`internal/cli/commands_merge.go:41-103`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_merge.go#L41-L103)): requires a Git repository and accepts `--apply-path` and `--file`. When `--apply-path` is set, it reads confirmed Markdown from `--file` (or `env.Stdin` when empty or `"-"`) and calls `merge.ApplyManualResolution` (wrapping errors as `engine.CodeInvalidInput`). Without `--apply-path`, it runs `merge.ResolveConflicts` to resolve managed conflicts automatically, print entries queued in `ForceRegenerate`, and list human-authored `ManualRequired` conflicts.
 - `cmdGit` ([`internal/cli/commands_merge.go:105-162`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_merge.go#L105-L162)): requires a Git repository and supports `setup-merge [--uninstall]` (calls `merge.SetupMergeDriver` with `hooks.Binary()` and attaches `ForceRegenerateIDs`) and `status` (calls `merge.InspectStatus` to show current branch, merge-driver and `.gitattributes` installation flags, managed/unmanaged/metadata conflict counts, and queued `ForceRegenerate` IDs).
-
-## Related Pages
-
-- [CLI Command Surface and Contracts](cli-interface)
-- [Git Plumbing and Detached Worktrees](git-sync-and-hooks--git-plumbing-and-worktrees)
-- [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)
-- [Wiki Sync, Config, and Manifests](git-sync-and-hooks--wiki-sync-and-manifest)
-- [Merge Driver and Conflict Resolution](git-sync-and-hooks--merge-driver-and-conflicts)
+=== END RWIKI ENTRY ===

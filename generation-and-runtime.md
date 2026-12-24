@@ -57,13 +57,3 @@ Per task, `runner.prepare` locks the engine, sizes `ReadHints` with `agentReadLi
 `EstimateCost` separates `confirmed_billing`, `reference`, `conservative_estimate`, `subscription`, and `unmeasured` bases. `LookupPrice` matches only an exact configured route plus observed serving model with required currency, source, and effective date, and `EstimateCost` validates `replacement` vs `surcharge` cache-write accounting ([`internal/observe/pricing.go:7-166`](https://github.com/edynasty/RepoWiki/blob/main/internal/observe/pricing.go#L7-L166)).
 
 `Store` persists runs under `<home>/worktrees/<worktree>/runs/<run-id>/` using `fsx`-pinned directories and `0600` files (`run.json`, exclusive `events.jsonl`, and atomic `summary.json`), retaining up to `DefaultMaxRuns` (50) finished runs and capping event logs at `DefaultMaxEventsBytes` (32 MiB) ([`internal/observe/store.go:102-189`](https://github.com/edynasty/RepoWiki/blob/main/internal/observe/store.go#L102-L189), [`internal/observe/store.go:204-231`](https://github.com/edynasty/RepoWiki/blob/main/internal/observe/store.go#L204-L231)). `Monitor` renders events in `auto` (TTY dashboard refreshed every 150ms, honoring `NO_COLOR`, `TERM=dumb`, and `CI`), `plain`, `jsonl`, or silent `json` modes ([`internal/observe/monitor.go:15-62`](https://github.com/edynasty/RepoWiki/blob/main/internal/observe/monitor.go#L15-L62)). See `generation-and-runtime/observability-and-run-logs` for redaction rules, `EventWriter` caps, and JSONL diagnostics.
-
-## Related Pages
-
-- [Executor Configuration and Budgets](generation-and-runtime--executor-config-and-budgets)
-- [Task Orchestration and Executors](generation-and-runtime--generation-orchestration)
-- [Direct API Client, Caching, and Metering](generation-and-runtime--llm-client-and-metering)
-- [Observability Bus, Events, and Logs](generation-and-runtime--observability-and-run-logs)
-- [System Architecture & Design Decisions](architecture)
-- [Storage, Security, and Ignore Policy](storage-and-policy)
-- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)

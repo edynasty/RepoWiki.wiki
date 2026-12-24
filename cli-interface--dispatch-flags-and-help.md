@@ -92,10 +92,3 @@ Before returning the exit code, `report` emits `rwiki: <message>` (plus optional
 3. Command lookup across `commands` (including hidden `merge-driver` and `hook`): invokes `c.run(ctx, env, []string{"--help"})`, where `flags.helpErr` formats `Usage: rwiki <name> <args>`, the command summary, optional extended prose from `commandDetails`, alphabetically sorted flags (`--name`, `--name VALUE` for strings/lists, `--name N` for ints), and a trailing `--json` line ([`internal/cli/cli.go:431-484`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/cli.go#L431-L484), [`internal/cli/cli.go:486-513`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/cli.go#L486-L513)).
 
 Thirteen commands define extended prose in `commandDetails`: `search`, `read`, `sources`, `submit`, `verify`, `plan`, and `hooks` ([`internal/cli/help.go:20-66`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/help.go#L20-L66)), plus `workspace`, `skills`, `explain-path`, `config`, `runs`, and `logs` ([`internal/cli/help.go:67-115`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/help.go#L67-L115)). Any unrecognized argument returns `usagef("help: unknown command or topic %q ...")`.
-
-## Related Pages
-
-- [CLI Command Surface and Contracts](cli-interface)
-- [Engine Lifecycle and Progressive Retrieval](knowledge-engine--engine-and-retrieval)
-- [Observability Bus, Events, and Logs](generation-and-runtime--observability-and-run-logs)
-- [Embedded Agent Skill and Installation](skills-workspace-export--rwiki-skill-and-install)

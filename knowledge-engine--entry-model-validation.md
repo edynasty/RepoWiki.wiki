@@ -1,6 +1,6 @@
 # Entry Schema, Sections & Validation
 
-> The knowledge-entry contract: a Markdown file with a YAML header (SchemaVersion 1), closed Kinds and Basis values, Source exactly-one semantics, the byte-identical Render/Parse round-trip, the body's ATX section and citation model, and ValidateStructure's issue codes, size limits, secret scan and conflict-marker check. Read it before changing the entry format, header fields, or CLI validation behavior.
+> The knowledge-entry contract: a Markdown file with a YAML header (SchemaVersion 1), closed Kinds and Basis values, Source exactly-one semantics, the byte-identical Render/Parse round-trip, the body''s ATX section and citation model, and ValidateStructure''s issue codes, size limits, secret scan and conflict-marker check. Read it before changing the entry format, header fields, or CLI validation behavior.
 
 ## Responsibility
 
@@ -108,7 +108,8 @@ files; `wantID` (implied by the file path) must equal `e.ID`
   defeats progressive loading", [`internal/knowledge/validate.go:65-74`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/validate.go#L65-L74)).
 - Merge conflicts → `merge_conflict_markers`; `UnclosedFence` > 0 →
   `body_invalid` naming the fence line.
-- Sources: at most 64; exactly one of path/url/note; a path must be clean,
+- Sources: at most 128 ([`internal/knowledge/validate.go:65-74`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/validate.go#L65-L74)); exactly one
+  of path/url/note; a path must be clean,
   repository-relative and slash-separated (`fsx.Clean`, not `.`); `lines`
   only on path sources; URLs must be http(s) → `source_invalid`. Basis
   `source` needs ≥1 path source, `documented` needs any source

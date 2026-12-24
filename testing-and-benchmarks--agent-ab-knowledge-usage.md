@@ -60,8 +60,3 @@ Each run writes `<task>-<condition>-<rep>[-<agent>].json` (git-ignored `results/
 - Stale fixture: `--commit` defaults to `HEAD`; run `rwiki verify --strict` inside a fixture copy and pick a commit whose entries are fresh, or condition B tests stale knowledge [`benchmarks/agent-ab/README.md:48-76`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/agent-ab/README.md#L48-L76).
 - Task YAML decoding is strict (`KnownFields(true)`); a typo in a grading field fails the whole load rather than silently weakening the answer key [`benchmarks/agent-ab/tasks.go:68-113`](https://github.com/edynasty/RepoWiki/blob/main/benchmarks/agent-ab/tasks.go#L68-L113).
 - Condition B requires a built `rwiki` binary; passing none makes the harness build one from the fixture commit, which is a setup step, not an agent run.
-
-## Related Pages
-
-- [Go Test Suite: E2E Contracts & Performance Benchmarks](testing-and-benchmarks--go-test-suite)
-- [Skill Installation into Agent Homes](config-workspaces-skill--skill-installation)

@@ -1,6 +1,6 @@
 # CLI Contracts: Flags, Output & Exit Codes
 
-> The cross-cutting contract every CLI command chapter points back to: the exit-code table 0-7 defined in cli.go and pinned by docs/CLI.md, global flags (--json, -C) and the shared Env struct, the flags-anywhere parser, JSON/JSONL output-mode selection, user-config validation, and the shared token-budget flags of generate/update. Read before changing any command's flags, output format, error codes, or run budgets.
+> The cross-cutting contract every CLI command chapter points back to: the exit-code table 0-7 defined in cli.go and pinned by docs/CLI.md, global flags (--json, -C) and the shared Env struct, the flags-anywhere parser, JSON/JSONL output-mode selection, user-config validation, and the shared token-budget flags of generate/update. Read before changing any command''s flags, output format, error codes, or run budgets.
 
 ## Decision
 
@@ -164,7 +164,3 @@ flowchart LR
   REP -->|"usage→2, not_initialized→3,<br/>not_found→4, busy→6, executor/budget→7,<br/>other→1, exitError passthrough"| EXIT["exit code"]
   REP --> JSON["JSON/JSONL error document on stdout + stderr hint"]
 ```
-
-## Related Pages
-
-- [System Architecture & Design Decisions](architecture)

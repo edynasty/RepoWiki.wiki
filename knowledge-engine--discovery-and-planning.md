@@ -54,7 +54,7 @@ flowchart LR
 
 ## File ranking and coverage
 
-`rankFiles` selects up to 12 non-test files inside `inModule(m, p)` and stable-sorts by descending score, then ascending path ([`internal/plan/plan.go:238-252`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L238-L252), [`internal/plan/plan.go:256-301`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L256-L301)):
+`rankFiles` selects up to 12 non-test files inside `inModule(m, p)` and stable-sorts by descending score, then ascending path ([`internal/plan/plan.go:246-301`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L246-L301)):
 
 - `readme.md` scores `9`; `IsManifest` scores `7`; other non-code files are skipped.
 - `IsCode` scores `entryNames[stem] + min(Size/4096, 6) - depthPenalty`, where `entryNames` weights `main` (10), `index`/`app` (8), `server`/`cli` (7), and lower tiers down to `3`, and `depthPenalty` subtracts `0.5` per `/` in `strings.TrimPrefix(p, m.Dir)`.
@@ -65,10 +65,10 @@ Other task readers are similarly deterministic: `entryPoints` collects non-test 
 
 ## Engine integration
 
-- `Engine.ProjectFiles` enumerates `e.Root.Files(ctx)` and stats each path, skipping stat failures ([`internal/engine/plan.go:12-27`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L12-L27)).
-- `Engine.Plan(ctx, includeCurated)` calls `e.plan(ctx, includeCurated, true)`. `e.plan` loads entries, skips items with `it.Err != nil`, builds `plan.Existing` with `it.Entry.SourcePaths()`, and runs `e.Freshness(ctx, it)` only when `freshness` is true (setting `Drifted: f.Drift != nil` and `Stale: f.StaleSources()` when `f.State == evidence.Stale`). It passes `e.P.Config.Modules` as `Options.Explicit` ([`internal/engine/plan.go:29-65`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L29-L65)).
-- `relatedResolver.known` accepts existing entry IDs (`e.byID`), optional `extra` IDs, and lazily caches a `planned` set built from `e.plan(r.ctx, true, false)` (skipping freshness hashing because only `ActionCreate` IDs matter) plus non-empty `Node.ID` entries from `observe.NewWorktreeStore(...).ReadCatalog()` configured with the project's portable store directory and `SyncEnabled()` flag ([`internal/engine/plan.go:67-103`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L67-L103)).
-- `Summary` aggregates task counts into `PlanSummary`: `ActionCreate` → `Missing`, `ActionRefresh` → `Stale`, `ActionExtend` → `Drifted` ([`internal/engine/plan.go:105-118`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L105-L118)).
+- `Engine.ProjectFiles` calls `e.Root.FilesWithSize(ctx)` and caches the resulting `plan.File` slice and path list under `e.filesMu` for the Engine's lifetime (until `Reset` is called), returning copies ([`internal/engine/plan.go:12-43`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L12-L43)). `fileInventory` ensures that cache is populated and returns a copy of the cached policy-allowed paths for scope checks ([`internal/engine/plan.go:45-55`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L45-L55)).
+- `Engine.Plan(ctx, includeCurated)` calls `e.plan(ctx, includeCurated, true)`. `e.plan` loads entries, calls `e.ProjectFiles(ctx)`, skips items with `it.Err != nil`, builds `plan.Existing` with `it.Entry.SourcePaths()`, and runs `e.Freshness(ctx, it)` only when `freshness` is true (setting `Drifted: f.Drift != nil` and `Stale: f.StaleSources()` when `f.State == evidence.Stale`). It passes `e.P.Config.Modules` as `Options.Explicit` ([`internal/engine/plan.go:57-93`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L57-L93)).
+- `relatedResolver.known` accepts existing entry IDs (`e.byID`), optional `extra` IDs, and lazily caches a `planned` set built from `e.plan(r.ctx, true, false)` (skipping freshness hashing because only `ActionCreate` IDs matter) plus non-empty `Node.ID` entries from `observe.NewWorktreeStore(...).ReadCatalog()` configured with the project's portable store directory and `SyncEnabled()` flag ([`internal/engine/plan.go:95-130`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L95-L130)).
+- `Summary` aggregates task counts into `PlanSummary`: `ActionCreate` → `Missing`, `ActionRefresh` → `Stale`, `ActionExtend` → `Drifted` ([`internal/engine/plan.go:132-146`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L132-L146)).
 
 ## Pitfalls
 
@@ -76,12 +76,4 @@ Other task readers are similarly deterministic: `entryPoints` collects non-test 
 - `explicitModules` does not enforce `Options.MaxModules`, preserves tree-walk order instead of re-sorting by `Dir`, and silently ignores invalid globs in `globMatchDir` ([`internal/plan/layout.go:205-259`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/layout.go#L205-L259), [`internal/plan/layout.go:325-348`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/layout.go#L325-L348)).
 - `isCoveringEntry` checks `ID`, not `Kind`, so nested entries with `kind: architecture` and a non-empty `Scope` satisfy module coverage ([`internal/plan/plan.go:400-431`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L400-L431)).
 - For non-root modules, `strings.TrimPrefix(f.Path, m.Dir)` in `rankFiles` retains a leading `/`, giving code files a uniform `-0.5` offset relative to `readme.md` and manifests ([`internal/plan/plan.go:256-301`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L256-L301)).
-- `decisionRecords` retains the last 30 matches rather than the first 30, and `relatedResolver.known` ignores errors from `e.plan` and `ReadCatalog` ([`internal/plan/plan.go:377-398`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L377-L398), [`internal/engine/plan.go:67-103`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L67-L103)).
-
-## Related Pages
-
-- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
-- [Engine Lifecycle and Progressive Retrieval](knowledge-engine--engine-and-retrieval)
-- [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
-- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
-- [Observability Bus, Events, and Logs](generation-and-runtime--observability-and-run-logs)
+- `decisionRecords` retains the last 30 matches rather than the first 30, and `relatedResolver.known` ignores errors from `e.plan` and `ReadCatalog` ([`internal/plan/plan.go:377-398`](https://github.com/edynasty/RepoWiki/blob/main/internal/plan/plan.go#L377-L398), [`internal/engine/plan.go:95-130`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L95-L130)).

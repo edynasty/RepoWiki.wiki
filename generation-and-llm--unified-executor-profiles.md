@@ -1,6 +1,6 @@
 # Unified Executor Profiles: Skills, Agent CLIs & API Executors
 
-> The Executor abstraction in internal/generate with per-user named profiles: three interchangeable entry producers (in-agent interactive skill, headless agent CLI, direct OpenAI-compatible API) and the llm.Client's two wire protocols. Read before changing how entries are generated, how executors are resolved and launched, or how model requests are metered and budgeted.
+> The Executor abstraction in internal/generate with per-user named profiles: three interchangeable entry producers (in-agent interactive skill, headless agent CLI, direct OpenAI-compatible API) and the llm.Client''s two wire protocols. Read before changing how entries are generated, how executors are resolved and launched, or how model requests are metered and budgeted.
 
 ## Executor abstraction
 
@@ -68,9 +68,3 @@ flowchart LR
 ```
 
 The tests cover Codex and OMP profile expansion, agy stream-json flag placement (including `--settings` with `agyReadOnlySettings`) and unsupported override rejection, `codex-json`/`omp-json`/`agy-json` telemetry and `ResultError` parsing, large-prompt `agy-json` stdin execution over 32 KiB, `agy-json` `agent_session_failed` error surfacing, and end-to-end generation through the Responses protocol ([`internal/generate/executor_profiles_test.go:39-92`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor_profiles_test.go#L39-L92), [`internal/generate/executor_profiles_test.go:298-358`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor_profiles_test.go#L298-L358), [`internal/generate/executor_profiles_test.go:360-419`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor_profiles_test.go#L360-L419), [`internal/generate/executor_profiles_test.go:421-482`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor_profiles_test.go#L421-L482), [`internal/generate/executor_profiles_test.go:484-515`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor_profiles_test.go#L484-L515), [`internal/generate/executor_profiles_test.go:192-260`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/executor_profiles_test.go#L192-L260)). AGY task-local repair resumption (parallel tasks, cache `off`, custom-command fallback, invalid conversation IDs, source-changed reset, conversation mismatch, and resumed usage snapshot reconciliation) is covered in [`internal/generate/agy_repair_test.go:80-159`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agy_repair_test.go#L80-L159) and [`internal/generate/agy_repair_test.go:161-181`](https://github.com/edynasty/RepoWiki/blob/main/internal/generate/agy_repair_test.go#L161-L181).
-
-## Related Pages
-
-- [Task Orchestration and Executors](generation-and-runtime--generation-orchestration)
-- [Direct API Client, Caching, and Metering](generation-and-runtime--llm-client-and-metering)
-- [Engine Lifecycle and Progressive Retrieval](knowledge-engine--engine-and-retrieval)

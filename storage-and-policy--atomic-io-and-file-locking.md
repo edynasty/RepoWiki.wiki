@@ -99,9 +99,3 @@ On Windows ([`internal/flock/flock_windows.go:12-35`](https://github.com/edynast
 - **Windows `probeHeld` vs `tryLock`:** `tryLock` treats both `ERROR_LOCK_VIOLATION` and `ERROR_IO_PENDING` as contended, whereas `probeHeld` checks only `ERROR_LOCK_VIOLATION` ([`internal/flock/flock_windows.go:37-89`](https://github.com/edynasty/RepoWiki/blob/main/internal/flock/flock_windows.go#L37-L89)).
 - **Never unlink lock files on release:** Removing the file breaks exclusion between queued waiters and newcomers ([`internal/flock/flock.go:138-171`](https://github.com/edynasty/RepoWiki/blob/main/internal/flock/flock.go#L138-L171)).
 - **Backoff overshoot:** `Acquire` and `AcquireInRoot` check `time.Now().After(deadline)` after each failed attempt, so one attempt always executes and sleeping can overshoot `timeout` by up to `100ms` ([`internal/flock/flock.go:42-60`](https://github.com/edynasty/RepoWiki/blob/main/internal/flock/flock.go#L42-L60), [`internal/flock/flock.go:138-171`](https://github.com/edynasty/RepoWiki/blob/main/internal/flock/flock.go#L138-L171)).
-
-## Related Pages
-
-- [Storage, Security, and Ignore Policy](storage-and-policy)
-- [Transactional Knowledge Store](storage-and-policy--transactional-knowledge-store)
-- [Project Discovery and Configuration](storage-and-policy--project-discovery-and-config)

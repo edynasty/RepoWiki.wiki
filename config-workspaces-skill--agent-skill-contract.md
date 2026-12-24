@@ -56,7 +56,7 @@ agent must submit: YAML header (`id`, `kind`, `title`, `summary`, `basis`,
 `tags`, `scope`, `sources`, `related`; [`skills/rwiki/references/entry-format.md:33-50`](https://github.com/edynasty/RepoWiki/blob/main/skills/rwiki/references/entry-format.md#L33-L50)) plus the eleven kinds
 and their must-contain content
 ([`skills/rwiki/references/entry-format.md:90-124`](https://github.com/edynasty/RepoWiki/blob/main/skills/rwiki/references/entry-format.md#L90-L124)). Citations: 12–30
-cohesive 15–80 line code spans in scope, hard limit 64 total sources,
+cohesive 15–80 line code spans in scope, hard limit 128 total sources,
 rejected content list (unresolvable citations, secrets, conflict markers,
 unclosed fences) ([`skills/rwiki/references/entry-format.md:52-88`](https://github.com/edynasty/RepoWiki/blob/main/skills/rwiki/references/entry-format.md#L52-L88)). Agents
 never hand-edit `.rwiki/knowledge/*.md`; every write goes through
@@ -107,5 +107,5 @@ pinned by `TestSkillMaintenancePolicyContract` in
 `references/maintenance.md` lose required clauses ("skip kb maintenance",
 "without explicit user authorization or a pre-configured budget", lazy mode)
 or regress to over-eager wording ("update each stale entry"), and it checks
-`references/entry-format.md` still states the 64-source limit and citation
+`references/entry-format.md` still states the 128-source limit and citation
 rules — so edits to skill text must keep those phrases verbatim.

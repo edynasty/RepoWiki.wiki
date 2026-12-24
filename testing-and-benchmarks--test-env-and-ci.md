@@ -144,8 +144,3 @@ Explicitly listed as unverified or partial in [`docs/TEST_STRATEGY.md:80-98`](ht
   historical live runs, but that RC was not re-run against a live provider.
 - **Large-repo hook timing**: the "hooks exit in milliseconds" property is
   measured only on small test repositories.
-
-## Related Pages
-
-- [Testing Strategy & Benchmarks](testing-and-benchmarks)
-- [Multi-Repository Workspaces](skills-workspace-export--multi-repo-workspaces)

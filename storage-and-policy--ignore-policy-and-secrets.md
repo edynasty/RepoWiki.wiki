@@ -115,7 +115,3 @@ All rule-file reads enforce `maxIgnoreRuleFileBytes` (2 MiB) both before opening
 - `url-credentials` matches passwords starting at 6 characters, but `looksRandom` drops anything shorter than 12 characters ([`internal/secrets/secrets.go:13-109`](https://github.com/edynasty/RepoWiki/blob/main/internal/secrets/secrets.go#L13-L109)).
 - `globToRegexp` rejects backslashes, nested `{a,{b,c}}`, and uses `CompileGlob` caching without a size cap; `parseSingleRule` uses `doublestar` instead of `glob.go`, so rule-file syntax differs slightly from `Policy.Include`/`DefaultSecretPatterns` ([`internal/fsx/ignore.go:674-743`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/ignore.go#L674-L743), [`internal/fsx/glob.go:28-73`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/glob.go#L28-L73), [`internal/fsx/glob.go:75-177`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/glob.go#L75-L177)).
 - `open_other.go` falls back to blocking opens on `!unix` platforms, relying on pre-open `Lstat` and post-open `f.Stat()`/`os.SameFile` checks ([`internal/fsx/open_other.go:1-17`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/open_other.go#L1-L17), [`internal/fsx/root.go:650-712`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/root.go#L650-L712)).
-
-## Related Pages
-
-- [Storage, Security, and Ignore Policy](storage-and-policy)

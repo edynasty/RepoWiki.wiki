@@ -145,7 +145,3 @@ flowchart LR
   that coupling silently changes external CLI behavior.
 - `removeOwned` is content-hash-locked: weakening it so uninstall can delete
   edited files breaks the user-data guarantee.
-
-## Related Pages
-
-- [System Architecture & Design Decisions](architecture)

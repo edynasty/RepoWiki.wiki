@@ -145,18 +145,22 @@ testing + 1 decision, phases `1,1,1,1,2,3,3,4`) is pinned by
 
 ## Step 3: Engine wiring (`internal/engine`)
 
-- `Engine.ProjectFiles` ([`internal/engine/plan.go:13-27`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L13-L27)) lists
-  policy-allowed files with sizes — the `plan.File` input for everything
-  above.
-- `Engine.Plan` ([`internal/engine/plan.go:30-65`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L30-L65)): the freshness-conditional
+- `Engine.ProjectFiles` ([`internal/engine/plan.go:12-43`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L12-L43)) lists
+  policy-allowed files with sizes via `Root.FilesWithSize`, caching the
+  result for the lifetime of the `Engine` until `Reset` is called
+  ([`internal/engine/engine.go:105-117`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L105-L117)); callers receive copies of the cached
+  slices. The companion `fileInventory` ([`internal/engine/plan.go:45-55`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L45-L55))
+  returns cached policy-allowed paths for scope checks and is wired as the
+  evidence checker's `Inventory` ([`internal/engine/engine.go:81-86`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L81-L86)).
+- `Engine.Plan` ([`internal/engine/plan.go:57-93`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L57-L93)): the freshness-conditional
   plan. With `freshness: true` it runs `e.Freshness` per entry to fill
   `Existing.Stale`/`Drifted` (hashing every cited file); without it,
   `existing` entries carry only id/kind/scope/managed/cited — enough for
   `create` tasks, skipping the hash work since "create tasks do not depend on
   it, refresh and extend tasks do"
-  ([`internal/engine/plan.go:34-35`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L34-L35)). `Modules` options come from project
-  config ([`internal/engine/plan.go:62`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L62)).
-- `relatedResolver` ([`internal/engine/plan.go:67-102`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L67-L102)): during a build, a
+  ([`internal/engine/plan.go:62-63`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L62-L63)). `Modules` options come from project
+  config ([`internal/engine/plan.go:90`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L90)).
+- `relatedResolver` ([`internal/engine/plan.go:95-130`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L95-L130)): during a build, a
   `related:` link to an entry the plan will create is expected, not an error.
   `known(id)` first checks published ids and an `extra` hook, then lazily
   populates `r.planned` from two sources: the no-freshness plan
@@ -166,7 +170,7 @@ testing + 1 decision, phases `1,1,1,1,2,3,3,4`) is pinned by
   to `r.e.P.StoreDir()` and `SetPortableAuthoritative` set to
   `r.e.P.Config.SyncEnabled()`), accepting any non-empty `n.ID` in
   `cat.Nodes`.
-- `Summary` ([`internal/engine/plan.go:104-118`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L104-L118)) condenses a `Result` into
+- `Summary` ([`internal/engine/plan.go:132-146`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L132-L146)) condenses a `Result` into
   `PlanSummary{Missing, Stale, Drifted}` by counting tasks per action — the
   "how much work remains" number callers surface.
 - `Engine.Status` ([`internal/engine/status.go:36-93`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/status.go#L36-L93)) reports per-entry
@@ -180,6 +184,11 @@ testing + 1 decision, phases `1,1,1,1,2,3,3,4`) is pinned by
 
 ## Pitfalls
 
+- `ProjectFiles` and `fileInventory` cache the file inventory on the `Engine`
+  until `Reset` clears it ([`internal/engine/plan.go:12-55`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L12-L55),
+  [`internal/engine/engine.go:105-117`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L105-L117)); a long-lived engine must call `Reset`
+  after files are added or removed or planning and scope checks see the old
+  inventory.
 - Changing `codeExt`, `testDirs` or `nonModuleDirs` changes module ids and
   scopes — downstream entries cite `modules/<slug>` ids, so keep the
   disambiguation rules in `assignIDs` intact (wrapper-drop then raw-path
@@ -197,7 +206,3 @@ testing + 1 decision, phases `1,1,1,1,2,3,3,4`) is pinned by
   `interface` entries with non-empty `Scope` count toward both module
   suppression and `Coverage`, while the root `overview`/`architecture`
   singletons do not.
-
-## Related Pages
-
-- [System Architecture & Design Decisions](architecture)

@@ -42,7 +42,3 @@ Human output goes to stdout by default; `--json` replaces it with one two-space-
 - `--json` is accepted both before and after the command name, but only as the bare boolean; `--json=false` is not supported ([`docs/CLI.md:16-43`](https://github.com/edynasty/RepoWiki/blob/main/docs/CLI.md#L16-L43), [`internal/cli/cli.go:135`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/cli.go#L135)).
 - `read --editable` conflicts with `--section`, `--toc`, `--budget` (exit 2); `verify --strict` is the only path to exit 5; `update`/`generate` are the only commands that may exit 6 or 7.
 - `status` never fails for missing knowledge; it reports what needs work. `verify` is the CI-facing check; `status` is the human-facing one.
-
-## Related Pages
-
-- [System Architecture & Design Decisions](architecture)

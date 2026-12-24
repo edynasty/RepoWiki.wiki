@@ -151,7 +151,7 @@ equal `overview`, `architecture`, or `testing`, or have a non-empty suffix after
 `Error` ([`internal/knowledge/validate.go:12-63`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/validate.go#L12-L63),
 [`internal/knowledge/validate.go:65-91`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/validate.go#L65-L91)). Size limits are
 `MaxTitleRunes = 120`, `MaxSummaryRunes = 600`, `MaxTags = 16`,
-`WarnBodyBytes = 24 << 10`, `MaxBodyBytes = 128 << 10`, and `MaxSources = 64`
+`WarnBodyBytes = 24 << 10`, `MaxBodyBytes = 128 << 10`, and `MaxSources = 128`
 ([`internal/knowledge/validate.go:65-91`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/validate.go#L65-L91)).
 
 `ValidateStructure(e, wantID)` enforces all project-independent checks:
@@ -170,7 +170,7 @@ equal `overview`, `architecture`, or `testing`, or have a non-empty suffix after
 - `basis`: rejects unknown values (`basis_invalid`) and requires
   `KindDecision` entries to use `documented` or `confirmed`
   (`decision_needs_record`) ([`internal/knowledge/validate.go:93-138`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/validate.go#L93-L138)).
-- `sources`: rejects `len(Sources) > 64` (`source_invalid`, while still
+- `sources`: rejects `len(Sources) > 128` (`source_invalid`, while still
   inspecting each element), enforces exactly one of `Path`/`URL`/`Note`,
   validates `Path` via `fsx.Clean` (`err == nil && c != "." && c == s.Path`),
   disallows `Lines` on non-path sources, and requires `http://` or `https://`
@@ -196,9 +196,3 @@ equal `overview`, `architecture`, or `testing`, or have a non-empty suffix after
 
 All 25 constants are part of the CLI contract
 ([`internal/knowledge/validate.go:12-63`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/validate.go#L12-L63)).
-
-## Related Pages
-
-- [Knowledge Engine: Entries, Search & Freshness](knowledge-engine)
-- [Evidence Anchoring, Freshness, and Drift](knowledge-engine--evidence-and-freshness)
-- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)

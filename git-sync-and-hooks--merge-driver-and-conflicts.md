@@ -1,6 +1,6 @@
 # Merge Driver and Conflict Resolution
 
-> Implements RepoWiki's merge=rwiki Git custom merge driver, .gitattributes setup, force-regeneration queue (force-regenerate.json), and post-conflict resolver for .rwiki/ artifacts. Read this before changing how catalog.json, manifest.json, AI-managed entries (managed: true), or human-authored entries (managed: false) merge or are staged after Git conflicts.
+> Implements RepoWiki''s merge=rwiki Git custom merge driver, .gitattributes setup, force-regeneration queue (force-regenerate.json), and post-conflict resolver for .rwiki/ artifacts. Read this before changing how catalog.json, manifest.json, AI-managed entries (managed: true), or human-authored entries (managed: false) merge or are staged after Git conflicts.
 
 ## Overview and Flow
 
@@ -79,11 +79,3 @@ For human-authored conflicts resolved by a user or agent, `ApplyManualResolution
 - **Symlink check scope**: `ApplyManualResolution` calls `os.Lstat` on the target file itself, not ancestor directories ([`internal/merge/resolve.go:115-134`](https://github.com/edynasty/RepoWiki/blob/main/internal/merge/resolve.go#L115-L134)).
 - **Force-queue merging in `ResolveResult`**: resolving any new managed conflict prevents pre-existing IDs in `force-regenerate.json` from being appended to `res.ForceRegenerate` ([`internal/merge/resolve.go:44-113`](https://github.com/edynasty/RepoWiki/blob/main/internal/merge/resolve.go#L44-L113)).
 - **Tests**: `TestMergeDriverManagedEnqueuesForceRegenerate` and `TestMergeDriverUnmanagedPreservesConflict` verify `RunMergeDriver` queuing vs. conflict-marker preservation ([`internal/merge/merge_test.go:25-72`](https://github.com/edynasty/RepoWiki/blob/main/internal/merge/merge_test.go#L25-L72)). `TestSetupMergeDriverAndResolveConflicts` tests `SetupMergeDriver` install/uninstall and real diverging-branch conflicts via `ResolveConflicts` ([`internal/merge/merge_test.go:74-141`](https://github.com/edynasty/RepoWiki/blob/main/internal/merge/merge_test.go#L74-L141)). `ApplyManualResolution` and the `catalog.json`/`manifest.json` merge paths are not directly covered in `merge_test.go`.
-
-## Related Pages
-
-- [Git Plumbing, Hooks, Sync, and Merge](git-sync-and-hooks)
-- [Git Plumbing and Detached Worktrees](git-sync-and-hooks--git-plumbing-and-worktrees)
-- [Wiki Sync, Config, and Manifests](git-sync-and-hooks--wiki-sync-and-manifest)
-- [Atomic I/O and File Locking](storage-and-policy--atomic-io-and-file-locking)
-- [CLI Command Surface and Contracts](cli-interface)

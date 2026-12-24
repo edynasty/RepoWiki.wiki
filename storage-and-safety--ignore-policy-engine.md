@@ -65,8 +65,3 @@ Matching runs on `normalizeSecurityPath` (`:302-331`): lowercased, backslash→s
 - Depth is relative: monorepo ancestor rules use negative depth and a `matchPrefix`; editing `IgnoreOptions` plumbing without updating `matchPrefix` silently breaks ancestor scoping.
 - Adding a new auto-discovered filename requires both `defaultAutoIgnoreFiles` and a new `IgnoreTier` constant plus `String()`/`tierFromString` cases ([`internal/fsx/ignore.go:37-62`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/ignore.go#L37-L62), [`internal/fsx/ignore.go:971-996`](https://github.com/edynasty/RepoWiki/blob/main/internal/fsx/ignore.go#L971-L996)), which are string-keyed in JSON output.
 - `ignore_files` classification (`:297-323`): bare names are discovered recursively at every level; slash-paths load one confined file at root. `case-insensitive` config folds only via `CaseInsensitive`/`matchAnyFold`, not rule matching.
-
-## Related Pages
-
-- [File-Backed Store and Multi-Process Locking](storage-and-safety--file-store-and-locking)
-- [Per-Repo Project Config (.rwiki/config.yaml)](config-workspaces-skill--project-config)

@@ -1,19 +1,20 @@
 # Knowledge Engine: Entries, Search & Freshness
 
-> The engine is RepoWiki's single gateway: it loads entries, evaluates their freshness against the working tree, ranks them with an in-memory BM25F index under token budgets, and publishes submissions only after validation and evidence stamping. Read it before changing entry schema, retrieval output, staleness semantics, or the update plan.
+> The engine is RepoWiki''s single gateway: it loads entries, evaluates their freshness against the working tree, ranks them with an in-memory BM25F index under token budgets, and publishes submissions only after validation and evidence stamping. Read it before changing entry schema, retrieval output, staleness semantics, or the update plan.
 
 ## Responsibility
 
 Every front end (CLI, skills, hooks, generators) goes through `engine.Engine`
 ([`internal/engine/engine.go:1-5`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L1-L5)). An engine is one open project: it wraps
 `project.Project`, a policy-checked file root (`fsx.Root`), the atomic
-knowledge store (`modules/store`, opened at `p.StoreDir()` with backups under
-`p.StateDir()`), and one `evidence.Checker` bound to the root's file
-inventory ([`internal/engine/engine.go:24-57`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L57),
-[`internal/engine/engine.go:70-88`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L70-L88)). `Engine.DisablePreviewOverlay` disables
+knowledge store (opened at `p.StoreDir()` with backups under `p.StateDir()`),
+and one `evidence.Checker` whose `Inventory` is `e.fileInventory`, lazily
+serving a cached list of policy-allowed root files
+([`internal/engine/engine.go:24-63`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L63), [`internal/engine/engine.go:76-94`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L76-L94),
+[`internal/engine/plan.go:12-55`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/plan.go#L12-L55)). `Engine.DisablePreviewOverlay` disables
 overlaying feature-branch local preview entries over the canonical store (used
 by sync/push operations), and `Item.Preview` flags items loaded from that
-overlay ([`internal/engine/engine.go:24-57`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L57)). Entries load lazily once per
+overlay ([`internal/engine/engine.go:24-63`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L24-L63)). Entries load lazily once per
 engine into `Item`s (id, file, parsed `Entry`, sections, `Preview`, and two
 cached freshness states: `fresh` and `freshSources`); when
 `!e.DisablePreviewOverlay && e.P.Git != nil`, `load` composes entries from
@@ -22,12 +23,14 @@ of canonical entries (replacing matching IDs, appending new ones, ignoring
 `pStore.Files()` errors while storing per-file read/parse errors on `Item.Err`,
 and re-sorting by ID). The BM25F index builds on first `Search` only, so
 `read`, `sources`, `status` skip ranking cost
-([`internal/engine/engine.go:108-187`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L108-L187)). `Engine.Freshness` evaluates full
+([`internal/engine/engine.go:119-198`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L119-L198)). `Engine.Freshness` evaluates full
 freshness including scope drift and populates both caches, while
 `Engine.FreshnessSources` evaluates cited sources without scanning the full
 repository inventory when `Drift` is not reported
-([`internal/engine/engine.go:212-234`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L212-L234)). After publishing, `Reset` drops the
-cache so the next call sees the new files ([`internal/engine/engine.go:101-106`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L101-L106)).
+([`internal/engine/engine.go:223-245`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L223-L245)). After publishing, `Reset` drops loaded
+entries, the index, and cached file state (`files`, `filePaths`) and rebinds
+the checker to `e.fileInventory`, so the next call sees the new files
+([`internal/engine/engine.go:105-117`](https://github.com/edynasty/RepoWiki/blob/main/internal/engine/engine.go#L105-L117)).
 
 ```mermaid
 flowchart LR
@@ -57,7 +60,7 @@ strictly (YAML `KnownFields`), normalizes CRLF, and renumbers YAML error
 lines to file lines; `Render` fixes field order so a rewrite of an unchanged
 entry is byte-identical ([`internal/knowledge/entry.go:233-321`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/entry.go#L233-L321)). Structural
 rules live in `knowledge.ValidateStructure` with limits: title ≤120, summary
-≤600, 16 tags, body warns at 24 KB / hard limit 128 KB, 64 sources —
+≤600, 16 tags, body warns at 24 KB / hard limit 128 KB, 128 sources —
 entries are read piecemeal by agents, so size defeats progressive loading
 ([`internal/knowledge/validate.go:65-100`](https://github.com/edynasty/RepoWiki/blob/main/internal/knowledge/validate.go#L65-L100)).
 

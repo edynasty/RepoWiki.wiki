@@ -104,14 +104,3 @@ It opens the engine via `openEngine` and calls `export.Export`. `export.ErrNotEm
 
 - JSON mode returns the single result object when one path is given, or `{"paths": results}` for multiple paths.
 - Human mode prints `ALLOW` or `DENY`, path, optional `[<Reason>]` (appending `, hard limit` when `HardLimit` is true), `(git tracked)` when `GitTracked` is set, then indented lines for `MatchedRule` (`Pattern`, `Source[:Line]`, `Tier`, `BaseDir`), `ParentExcluded`, `Note`, and `ActiveSources` (printed once on the final path). Note that the human renderer re-invokes `eng.ExplainPath(pos[i])` instead of reusing the already collected `results[i]` slice.
-
-## Related Pages
-
-- [CLI Command Surface and Contracts](cli-interface)
-- [Skills, Workspaces, and Publishing](skills-workspace-export)
-- [Multi-Repository Workspaces](skills-workspace-export--multi-repo-workspaces)
-- [Embedded Agent Skill and Installation](skills-workspace-export--rwiki-skill-and-install)
-- [Snapshot Export and GitHub Pages Publishing](skills-workspace-export--export-and-pages-publishing)
-- [Ignore Policy, Globbing, and Secrets](storage-and-policy--ignore-policy-and-secrets)
-- [Managed Git Hooks and Event Journal](git-sync-and-hooks--git-hooks-and-event-journal)
-- [Executor Configuration and Budgets](generation-and-runtime--executor-config-and-budgets)

@@ -75,8 +75,3 @@ flowchart LR
 - Agent CLIs never inherit `RWIKI_LLM_*` env overrides. Explicit `--model` and `--reasoning-effort` overrides are applied to the selected profile and validated; unsupported overrides fail with exit 2. For `agy`, the unsupported setting is `profile`, not `--model` or `--reasoning-effort` ([`internal/cli/commands_generate.go:348-409`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_generate.go#L348-L409), [`docs/CLI.md:458-466`](https://github.com/edynasty/RepoWiki/blob/main/docs/CLI.md#L458-L466)). The report's `observedModel` is only what the CLI/API reported, never inferred ([`docs/CLI.md:482-494`](https://github.com/edynasty/RepoWiki/blob/main/docs/CLI.md#L482-L494)).
 - The empty-plan no-executor escape ([`internal/cli/commands_generate.go:175-192`](https://github.com/edynasty/RepoWiki/blob/main/internal/cli/commands_generate.go#L175-L192)) means `update` can exit 0 without any executor configured; `generate` with planned creation still requires one.
 - JSONL consumers must read the terminal frame plus `stopped`/`failed`/`pending` fields, not only the `error` object: executor runtime failures are folded into the report, and exit 7 signals budget exhaustion even when most tasks published ([`docs/CLI.md:506-519`](https://github.com/edynasty/RepoWiki/blob/main/docs/CLI.md#L506-L519)).
-
-## Related Pages
-
-- [internal/merge](modules--merge)
-- [internal/sync](modules--sync)

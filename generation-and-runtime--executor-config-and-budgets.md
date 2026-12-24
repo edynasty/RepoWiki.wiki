@@ -1,6 +1,6 @@
 # Executor Configuration and Budgets
 
-> Contract for RepoWiki's per-user YAML configuration in internal/userconfig: path resolution, strict single-document validation with secret-scrubbed YAML errors, named Direct API and Agent CLI profiles, legacy compatibility, RWIKI_LLM_* isolation, layered budget resolution, credential env collection, and exact-model reference pricing validation. Read before changing executor selection, env overrides, budget limits, or pricing config.
+> Contract for RepoWiki''s per-user YAML configuration in internal/userconfig: path resolution, strict single-document validation with secret-scrubbed YAML errors, named Direct API and Agent CLI profiles, legacy compatibility, RWIKI_LLM_* isolation, layered budget resolution, credential env collection, and exact-model reference pricing validation. Read before changing executor selection, env overrides, budget limits, or pricing config.
 
 ## Trust Boundary and File Loading
 
@@ -65,10 +65,3 @@ Note the subtle difference between the built-in unconfigured `codex` shorthand (
 `Config.Pricing` maps an exact observed model string to `observe.PriceEntry` ([`internal/userconfig/userconfig.go:60-88`](https://github.com/edynasty/RepoWiki/blob/main/internal/userconfig/userconfig.go#L60-L88), [`internal/observe/pricing.go:15-33`](https://github.com/edynasty/RepoWiki/blob/main/internal/observe/pricing.go#L15-L33)). `Config.Validate` rejects blank keys, non-finite (`NaN`/`Inf`) or negative rates across all five rate fields (`uncached_input_per_m`, `cached_input_per_m`, `cache_write_per_m`, `output_per_m`, `reasoning_per_m`), and any `cache_write_mode` other than `""`, `"replacement"` (`observe.WriteReplacement`), or `"surcharge"` (`observe.WriteSurcharge`) ([`internal/userconfig/userconfig.go:333-396`](https://github.com/edynasty/RepoWiki/blob/main/internal/userconfig/userconfig.go#L333-L396)).
 
 Metadata completeness is enforced at lookup/estimation time rather than config load: `observe.LookupPrice` requires a non-empty exact match on `route`, `provider`, `currency`, `price_source`, and `effective_date`, and `observe.EstimateCost` returns `CostUnmeasured` if `cache_write > 0` without a `cache_write_mode`, if cache-write reporting is absent when a mode is configured, or if `replacement` writes exceed uncached input ([`internal/observe/pricing.go:70-121`](https://github.com/edynasty/RepoWiki/blob/main/internal/observe/pricing.go#L70-L121)). Under `replacement`, `cacheWrite` is subtracted from `uncached` before multiplying; under `surcharge`, it is billed on top of uncached input.
-
-## Related Pages
-
-- [Generation, LLM Client, and Observability](generation-and-runtime)
-- [Task Orchestration and Executors](generation-and-runtime--generation-orchestration)
-- [Direct API Client, Caching, and Metering](generation-and-runtime--llm-client-and-metering)
-- [Observability Bus, Events, and Logs](generation-and-runtime--observability-and-run-logs)
